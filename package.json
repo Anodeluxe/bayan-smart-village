@@ -17,6 +17,7 @@
     },
     "dependencies": {
         "@inertiajs/react": "^2.0.14",
+        "@phosphor-icons/react": "^2.1.10",
         "@react-three/drei": "^10.4.4",
         "@react-three/fiber": "^9.2.0",
         "@types/react": "^19.1.8",

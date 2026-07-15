@@ -1,1068 +1,435 @@
 // resources/js/Pages/Village/Products/Show.jsx
-import React, { useEffect, useRef, useState } from "react";
+// Sasak Heritage Editorial product detail. See ./DESIGN.md.
+import { useState } from "react";
 import { Head, Link } from "@inertiajs/react";
+import { AnimatePresence } from "framer-motion";
 import {
-    motion,
-    useScroll,
-    useTransform,
-    AnimatePresence,
-} from "framer-motion";
-import { useInView } from "react-intersection-observer";
+    Storefront,
+    Tag,
+    ArrowUpRight,
+    ArrowRight,
+    MagnifyingGlassPlus,
+    CaretLeft,
+    CaretRight,
+} from "@phosphor-icons/react";
 import MainLayout from "@/Layouts/MainLayout";
-import MediaBackground from "@/Components/MediaBackground";
-import HeroSection from "@/Components/HeroSection";
-import { ProductCard, ArticleCard } from "@/Components/Cards/Index";
+import Container from "@/Components/ui/Container";
+import Eyebrow from "@/Components/ui/Eyebrow";
+import Reveal from "@/Components/ui/Reveal";
+import Lightbox from "@/Components/ui/Lightbox";
+import { AvailabilityBadge } from "@/Components/ui/Badge";
+import { ProductCard } from "@/Components/Cards/Index";
+import { imageOr } from "@/lib/image";
 
-const ProductShowPage = ({
-    village,
-    product,
-    relatedProducts,
-    relatedStories,
-}) => {
-    const { scrollY } = useScroll();
+const formatRp = (n) => new Intl.NumberFormat("id-ID").format(n);
 
-    // Parallax effects
-    const heroY = useTransform(scrollY, [0, 800], [0, -200]);
-    const heroOpacity = useTransform(scrollY, [0, 400], [1, 0.8]);
+const PLATFORM_LABEL = {
+    tokopedia: "Tokopedia",
+    shopee: "Shopee",
+    tiktok_shop: "TikTok Shop",
+    tiktok: "TikTok Shop",
+    whatsapp: "WhatsApp",
+    instagram: "Instagram",
+    website: "Website",
+    email: "Email",
+};
 
-    // Content reveal
-    const [contentRef, contentInView] = useInView({
-        threshold: 0.3,
-        triggerOnce: true,
-    });
+const SpecRow = ({ label, values }) => {
+    if (!values || values.length === 0) return null;
+    return (
+        <div className="border-t border-border py-4">
+            <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                {label}
+            </dt>
+            <dd className="mt-2 flex flex-wrap gap-2">
+                {values.map((v, i) => (
+                    <span
+                        key={i}
+                        className="rounded-full bg-sand px-3 py-1 text-sm text-ink-soft"
+                    >
+                        {v}
+                    </span>
+                ))}
+            </dd>
+        </div>
+    );
+};
 
-    // Image gallery state
-    const [currentImageIndex, setCurrentImageIndex] = useState(0);
-    const [isLightboxOpen, setIsLightboxOpen] = useState(false);
-    const [isHovering, setIsHovering] = useState(false);
-    const slideshowIntervalRef = useRef(null);
-
-    // Prepare all product images (primary + additional)
+const ProductShowPage = ({ village, product, relatedProducts = [] }) => {
     const allImages = [
         ...(product.primary_image_url
-            ? [
-                  {
-                      image_url: product.primary_image_url,
-                      caption: product.name,
-                      is_primary: true,
-                  },
-              ]
+            ? [{ image_url: product.primary_image_url, caption: product.name }]
             : []),
         ...(product.additional_images || []).map((img) => ({
             image_url: img.image_url,
-            caption: img.alt_text || `${product.name} - Image`,
-            is_primary: false,
+            caption: img.alt_text || product.name,
         })),
     ];
+    const images = allImages.length
+        ? allImages
+        : [
+              {
+                  image_url: imageOr(
+                      null,
+                      product.slug || product.id,
+                      1000,
+                      1000
+                  ),
+                  caption: product.name,
+              },
+          ];
 
-    // Start slideshow
-    const startSlideshow = () => {
-        // Ensure we don't start if conditions aren't met
-        if (allImages.length <= 1 || isLightboxOpen || isHovering) {
-            return;
-        }
+    const [current, setCurrent] = useState(0);
+    const [lightboxOpen, setLightboxOpen] = useState(false);
+    const multiple = images.length > 1;
 
-        // Always clear existing interval first
-        if (slideshowIntervalRef.current) {
-            clearInterval(slideshowIntervalRef.current);
-            slideshowIntervalRef.current = null;
-        }
-
-        // Start new interval
-        slideshowIntervalRef.current = setInterval(() => {
-            setCurrentImageIndex(
-                (prevIndex) => (prevIndex + 1) % allImages.length
-            );
-        }, 5000);
-    };
-
-    // Stop slideshow
-    const stopSlideshow = () => {
-        if (slideshowIntervalRef.current) {
-            clearInterval(slideshowIntervalRef.current);
-            slideshowIntervalRef.current = null;
-        }
-    };
-
-    // Auto slideshow effect - controlled by hover and lightbox state
-    useEffect(() => {
-        // Always stop first to avoid conflicts
-        stopSlideshow();
-
-        if (allImages.length > 1 && !isLightboxOpen && !isHovering) {
-            // Add a delay to ensure clean start and avoid conflicts with rapid state changes
-            const timeout = setTimeout(() => {
-                startSlideshow();
-            }, 200);
-
-            return () => {
-                clearTimeout(timeout);
-                stopSlideshow();
-            };
-        }
-
-        return () => {
-            stopSlideshow();
-        };
-    }, [allImages.length, isHovering, isLightboxOpen, currentImageIndex]);
-
-    // Cleanup on unmount
-    useEffect(() => {
-        return () => {
-            stopSlideshow();
-        };
-    }, []);
-
-    // Image navigation functions
-    const openLightbox = (index = currentImageIndex) => {
-        setCurrentImageIndex(index);
-        setIsLightboxOpen(true);
-        // Slideshow will be automatically stopped by useEffect
-    };
-
-    const closeLightbox = () => {
-        setIsLightboxOpen(false);
-        // Slideshow will be automatically restarted by useEffect
-    };
-
-    const navigateImage = (direction) => {
-        if (direction === "next") {
-            setCurrentImageIndex(
-                (prevIndex) => (prevIndex + 1) % allImages.length
-            );
-        } else {
-            setCurrentImageIndex((prevIndex) =>
-                prevIndex === 0 ? allImages.length - 1 : prevIndex - 1
-            );
-        }
-    };
-
-    // Manual navigation (resets slideshow timer)
-    const handleManualNavigation = (direction) => {
-        navigateImage(direction);
-        // Let the useEffect handle slideshow restart to avoid conflicts
-    };
-
-    // Utility function to format platform names properly
-    const formatPlatformName = (platform) => {
-        const platformMap = {
-            tokopedia: "Tokopedia",
-            shopee: "Shopee",
-            instagram: "Instagram",
-            whatsapp: "WhatsApp",
-            tiktok: "TikTok",
-            facebook: "Facebook",
-            twitter: "Twitter",
-            youtube: "YouTube",
-            website: "Website",
-            email: "Email",
-        };
-        return (
-            platformMap[platform?.toLowerCase()] ||
-            platform?.charAt(0).toUpperCase() +
-                platform?.slice(1).toLowerCase() ||
-            platform
+    const navigate = (dir) =>
+        setCurrent((i) =>
+            dir === "next"
+                ? (i + 1) % images.length
+                : (i - 1 + images.length) % images.length
         );
-    };
 
-    const getDisplayPrice = () => {
-        if (product.price) {
-            return `Rp ${new Intl.NumberFormat("id-ID").format(product.price)}`;
-        }
-        if (product.price_range_min && product.price_range_max) {
-            return `Rp ${new Intl.NumberFormat("id-ID").format(
-                product.price_range_min
-            )} - ${new Intl.NumberFormat("id-ID").format(
+    const displayPrice = () => {
+        if (product.price) return `Rp${formatRp(product.price)}`;
+        if (product.price_range_min && product.price_range_max)
+            return `Rp${formatRp(product.price_range_min)} – Rp${formatRp(
                 product.price_range_max
             )}`;
-        }
-        if (product.price_range_min) {
-            return `From Rp ${new Intl.NumberFormat("id-ID").format(
-                product.price_range_min
-            )}`;
-        }
-        return "Contact for price";
+        if (product.price_range_min)
+            return `From Rp${formatRp(product.price_range_min)}`;
+        return "Price on request";
     };
 
-    const handleLinkClick = async (link) => {
-        try {
-            // If no product_url, fallback to direct navigation
-            if (!link.product_url) {
-                console.warn("No product URL found for link:", link.platform);
-                return;
-            }
+    const platformLabel = (link) =>
+        link.platform_display_name ||
+        PLATFORM_LABEL[link.platform?.toLowerCase()] ||
+        link.platform;
 
-            // Track the click
-            const response = await fetch(
+    const handleLinkClick = async (link) => {
+        if (!link.product_url) return;
+        try {
+            const res = await fetch(
                 `/products/${product.id}/links/${link.id}/click`,
                 {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        "X-CSRF-TOKEN": document
-                            .querySelector('meta[name="csrf-token"]')
-                            ?.getAttribute("content"),
+                        "X-CSRF-TOKEN":
+                            document
+                                .querySelector('meta[name="csrf-token"]')
+                                ?.getAttribute("content") || "",
                     },
                 }
             );
-
-            if (response.ok) {
-                const data = await response.json();
-                window.open(data.redirect_url, "_blank");
+            if (res.ok) {
+                const data = await res.json();
+                window.open(data.redirect_url || link.product_url, "_blank");
             } else {
-                // Fallback: open the URL directly if tracking fails
                 window.open(link.product_url, "_blank");
             }
-        } catch (error) {
-            console.error("Error tracking link click:", error);
-            // Fallback: open the URL directly if tracking fails
-            if (link.product_url) {
-                window.open(link.product_url, "_blank");
-            }
+        } catch {
+            window.open(link.product_url, "_blank");
         }
     };
 
+    const links = product.ecommerce_links || [];
+
     return (
         <MainLayout title={product.name}>
-            <Head title={`${product.name} - ${village?.name}`} />
+            <Head title={`${product.name} — ${village?.name || "Bayan"}`} />
 
-            {/* Media Background */}
-            <MediaBackground
-                context="products"
-                village={village}
-                enableControls={true}
-                blur={true}
-                audioOnly={true}
-                disableAudio={true}
-                controlsId="product-media-controls"
-                fallbackVideo="/video/videobackground.mp4"
-                fallbackAudio="/audio/sasakbacksong.mp3"
-            />
-
-            {/* Product Image Background Overlay with darken layer*/}
-            <div
-                className="fixed inset-0 bg-cover bg-center z-0"
-                style={{
-                    backgroundImage: product.primary_image_url
-                        ? `url(${product.primary_image_url})`
-                        : "none",
-                }}
-            >
-                <div className="absolute inset-0 bg-black/50" />
+            {/* Breadcrumb band */}
+            <div className="border-b border-border bg-sand-deep pt-[72px]">
+                <Container className="py-5">
+                    <nav className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                        <Link href="/" className="hover:text-clay">
+                            {village?.name || "Bayan"}
+                        </Link>
+                        <span aria-hidden="true">/</span>
+                        <Link href="/products" className="hover:text-clay">
+                            Market
+                        </Link>
+                        <span aria-hidden="true">/</span>
+                        <span className="text-ink">{product.name}</span>
+                    </nav>
+                </Container>
             </div>
 
-            {/* Hero Section */}
-            <motion.section
-                className="relative min-h-screen flex items-center justify-center"
-                style={{ y: heroY, opacity: heroOpacity }}
-            >
-                <div className="relative z-10 text-center max-w-5xl mx-auto px-6 py-20">
-                    {/* Breadcrumb */}
-                    <motion.nav
-                        className="mb-8"
-                        initial={{ opacity: 0, y: 20 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.8, delay: 0.2 }}
-                    >
-                        <div className="flex items-center justify-center space-x-2 text-white/70">
-                            <Link
-                                href="/"
-                                className="hover:text-white transition-colors"
-                            >
-                                {village.name}
-                            </Link>
-                            <span>/</span>
-                            <Link
-                                href="/products"
-                                className="hover:text-white transition-colors"
-                            >
-                                Products
-                            </Link>
-                            <span>/</span>
-                            <span className="text-white">{product.name}</span>
-                        </div>
-                    </motion.nav>
+            <section className="py-12 md:py-16">
+                <Container>
+                    <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-16">
+                        {/* Gallery */}
+                        <Reveal>
+                            <div className="lg:sticky lg:top-24">
+                                <div className="group relative aspect-square overflow-hidden rounded-2xl border border-border bg-sand-deep">
+                                    <img
+                                        src={images[current].image_url}
+                                        alt={images[current].caption}
+                                        className="h-full w-full object-cover"
+                                    />
+                                    <button
+                                        type="button"
+                                        onClick={() => setLightboxOpen(true)}
+                                        className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full bg-sand/90 text-ink opacity-0 transition-opacity hover:bg-surface group-hover:opacity-100"
+                                        aria-label="Enlarge image"
+                                    >
+                                        <MagnifyingGlassPlus size={18} />
+                                    </button>
 
-                    {/* Product Title */}
-                    <motion.h1
-                        className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 bg-gradient-to-r from-white via-green-200 to-blue-200 bg-clip-text text-transparent"
-                        initial={{ opacity: 0, scale: 0.8 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 1, delay: 0.5 }}
-                    >
-                        {product.name}
-                    </motion.h1>
+                                    {multiple && (
+                                        <>
+                                            <button
+                                                type="button"
+                                                onClick={() => navigate("prev")}
+                                                aria-label="Previous image"
+                                                className="absolute left-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-sand/90 text-ink opacity-0 transition-opacity hover:bg-surface group-hover:opacity-100"
+                                            >
+                                                <CaretLeft size={18} weight="bold" />
+                                            </button>
+                                            <button
+                                                type="button"
+                                                onClick={() => navigate("next")}
+                                                aria-label="Next image"
+                                                className="absolute right-3 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full bg-sand/90 text-ink opacity-0 transition-opacity hover:bg-surface group-hover:opacity-100"
+                                            >
+                                                <CaretRight size={18} weight="bold" />
+                                            </button>
+                                            <span className="absolute bottom-3 right-3 rounded-full bg-ink/70 px-2.5 py-1 text-xs font-medium text-surface">
+                                                {current + 1} / {images.length}
+                                            </span>
+                                        </>
+                                    )}
+                                </div>
 
-                    {/* Product Subtitle */}
-                    <motion.p
-                        className="text-lg md:text-xl text-white/90 max-w-3xl mx-auto leading-relaxed mb-12"
-                        initial={{ opacity: 0, y: 30 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 0.8, delay: 0.9 }}
-                    >
-                        {product.short_description ||
-                            "Quality product from our local artisans"}
-                    </motion.p>
+                                {multiple && (
+                                    <div className="mt-3 grid grid-cols-5 gap-2">
+                                        {images.slice(0, 5).map((img, i) => (
+                                            <button
+                                                key={i}
+                                                type="button"
+                                                onClick={() => setCurrent(i)}
+                                                aria-label={`View image ${i + 1}`}
+                                                className={`aspect-square overflow-hidden rounded-lg border-2 transition-colors ${
+                                                    current === i
+                                                        ? "border-clay"
+                                                        : "border-transparent hover:border-border-strong"
+                                                }`}
+                                            >
+                                                <img
+                                                    src={img.image_url}
+                                                    alt=""
+                                                    className="h-full w-full object-cover"
+                                                />
+                                            </button>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        </Reveal>
 
-                    {/* Product meta in hero - Better Layout */}
-                    <motion.div
-                        initial={{ opacity: 0, y: 50 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        transition={{ duration: 1, delay: 1.5 }}
-                        className="flex flex-col items-center gap-6 mt-8 max-w-2xl mx-auto"
-                    >
-                        {/* Tags Row */}
-                        <div className="flex flex-wrap items-center justify-center gap-3">
-                            {product.category && (
-                                <span className="px-4 py-2 bg-white/20 backdrop-blur-md text-white rounded-full text-sm font-medium border border-white/30">
-                                    📦 {product.category.name}
-                                </span>
+                        {/* Details */}
+                        <Reveal delay={0.05} className="flex flex-col">
+                            <div className="flex flex-wrap items-center gap-3">
+                                {product.category?.name && (
+                                    <Eyebrow>{product.category.name}</Eyebrow>
+                                )}
+                                {product.availability && (
+                                    <AvailabilityBadge
+                                        availability={product.availability}
+                                    />
+                                )}
+                            </div>
+
+                            <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.05] tracking-tight text-ink md:text-5xl">
+                                {product.name}
+                            </h1>
+
+                            {product.sme?.name && (
+                                <Link
+                                    href={
+                                        product.sme.slug
+                                            ? `/smes/${product.sme.slug}`
+                                            : "/smes"
+                                    }
+                                    className="mt-3 inline-flex items-center gap-1.5 text-sm text-muted transition-colors hover:text-clay"
+                                >
+                                    <Storefront size={15} />
+                                    Made by {product.sme.name}
+                                </Link>
                             )}
-                            {product.sme && (
-                                <span className="px-4 py-2 bg-white/20 backdrop-blur-md text-white rounded-full text-sm font-medium border border-white/30">
-                                    🏪 {product.sme.name}
+
+                            <div className="mt-6 flex items-baseline gap-2">
+                                <span className="font-display text-3xl font-semibold text-clay">
+                                    {displayPrice()}
                                 </span>
-                            )}
-                        </div>
-
-                        {/* Stock and Price Row */}
-                        <div className="flex flex-col sm:flex-row items-center gap-4">
-                            <span
-                                className={`px-4 py-2 rounded-full text-sm font-medium text-white ${
-                                    product.availability === "available"
-                                        ? "bg-green-500"
-                                        : product.availability ===
-                                          "out_of_stock"
-                                        ? "bg-red-500"
-                                        : product.availability === "seasonal"
-                                        ? "bg-yellow-500"
-                                        : "bg-blue-500"
-                                }`}
-                            >
-                                {product.availability
-                                    ?.replaceAll("_", " ")
-                                    .toUpperCase()}
-                            </span>
-
-                            <div className="text-2xl sm:text-3xl font-bold text-green-300 text-center">
-                                {getDisplayPrice()}
                                 {product.price_unit && (
-                                    <span className="text-base text-white/70 ml-2 block sm:inline">
+                                    <span className="text-sm text-muted">
                                         / {product.price_unit}
                                     </span>
                                 )}
                             </div>
-                        </div>
 
-                        {/* View Details Button - Article Style */}
-                        <motion.button
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.8, delay: 2.2 }}
-                            onClick={() => {
-                                document
-                                    .getElementById("content")
-                                    .scrollIntoView({ behavior: "smooth" });
-                            }}
-                            className="group inline-flex items-center px-8 py-4 bg-white/10 backdrop-blur-md text-white rounded-full hover:bg-white/20 transition-all duration-300 border border-white/30"
-                        >
-                            View Details
-                            <svg
-                                className="w-5 h-5 ml-2 group-hover:translate-y-1 transition-transform duration-300"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M19 14l-7 7m0 0l-7-7m7 7V3"
-                                />
-                            </svg>
-                        </motion.button>
-                    </motion.div>
-                </div>
-            </motion.section>
+                            {product.short_description && (
+                                <p className="mt-5 max-w-[60ch] text-base leading-relaxed text-muted">
+                                    {product.short_description}
+                                </p>
+                            )}
 
-            {/* Product Content */}
-            <section id="content" className="relative py-20 bg-white">
-                <div className="container mx-auto px-6 relative z-10">
-                    <motion.div
-                        ref={contentRef}
-                        initial={{ opacity: 0, y: 50 }}
-                        animate={contentInView ? { opacity: 1, y: 0 } : {}}
-                        transition={{ duration: 1 }}
-                        className="max-w-6xl mx-auto"
-                    >
-                        {/* Product Navigation */}
-                        <nav className="mb-12">
-                            <Link
-                                href="/products"
-                                className="inline-flex items-center text-gray-600 hover:text-gray-900 transition-colors duration-300"
-                            >
-                                <svg
-                                    className="w-4 h-4 mr-2"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    viewBox="0 0 24 24"
-                                >
-                                    <path
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                        strokeWidth={2}
-                                        d="M15 19l-7-7 7-7"
-                                    />
-                                </svg>
-                                Back to Products
-                            </Link>
-                        </nav>
-
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
-                            {/* Product Images */}
-                            <motion.div
-                                initial={{ opacity: 0, x: -50 }}
-                                animate={
-                                    contentInView ? { opacity: 1, x: 0 } : {}
-                                }
-                                transition={{ duration: 0.8, delay: 0.2 }}
-                            >
-                                <div className="sticky top-20">
-                                    {/* Main Image Display */}
-                                    <div className="aspect-square bg-gray-100 rounded-2xl overflow-hidden mb-4 relative">
-                                        {allImages.length > 0 ? (
-                                            <div
-                                                className="w-full h-full cursor-pointer group"
+                            {/* Buy links */}
+                            {links.length > 0 && (
+                                <div className="mt-8">
+                                    <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                                        Where to buy
+                                    </h2>
+                                    <div className="mt-3 flex flex-col gap-2.5">
+                                        {links.map((link) => (
+                                            <button
+                                                key={link.id}
+                                                type="button"
                                                 onClick={() =>
-                                                    openLightbox(
-                                                        currentImageIndex
-                                                    )
+                                                    handleLinkClick(link)
                                                 }
-                                                onMouseEnter={() =>
-                                                    setIsHovering(true)
-                                                }
-                                                onMouseLeave={() =>
-                                                    setIsHovering(false)
-                                                }
+                                                className="group flex items-center justify-between gap-4 rounded-xl border border-border bg-surface p-4 text-left transition-colors hover:border-clay/40"
                                             >
-                                                {/* Main Image - No scaling to prevent hover loops */}
-                                                <img
-                                                    src={
-                                                        allImages[
-                                                            currentImageIndex
-                                                        ].image_url
-                                                    }
-                                                    alt={
-                                                        allImages[
-                                                            currentImageIndex
-                                                        ].caption
-                                                    }
-                                                    className="w-full h-full object-cover"
-                                                />
-
-                                                {/* Hover Overlay - with pointer-events-none to allow clicks through */}
-                                                <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none">
-                                                    <div className="text-white text-center">
-                                                        <div className="text-2xl mb-1">
-                                                            🔍
-                                                        </div>
-                                                        <div className="text-sm font-medium">
-                                                            Click to enlarge
-                                                        </div>
-                                                    </div>
-                                                </div>
-
-                                                {/* Navigation Controls */}
-                                                {allImages.length > 1 && (
-                                                    <>
-                                                        {/* Previous Button */}
-                                                        <button
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleManualNavigation(
-                                                                    "prev"
-                                                                );
-                                                            }}
-                                                            className={`absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center text-gray-700 transition-all duration-200 hover:scale-110 hover:bg-white hover:shadow-lg ${
-                                                                isHovering
-                                                                    ? "opacity-100 translate-x-0 pointer-events-auto"
-                                                                    : "opacity-0 -translate-x-2 pointer-events-none"
-                                                            }`}
-                                                        >
-                                                            <svg
-                                                                className="w-5 h-5"
-                                                                fill="none"
-                                                                stroke="currentColor"
-                                                                viewBox="0 0 24 24"
-                                                            >
-                                                                <path
-                                                                    strokeLinecap="round"
-                                                                    strokeLinejoin="round"
-                                                                    strokeWidth={
-                                                                        2
-                                                                    }
-                                                                    d="M15 19l-7-7 7-7"
-                                                                />
-                                                            </svg>
-                                                        </button>
-
-                                                        {/* Next Button */}
-                                                        <button
-                                                            onClick={(e) => {
-                                                                e.stopPropagation();
-                                                                handleManualNavigation(
-                                                                    "next"
-                                                                );
-                                                            }}
-                                                            className={`absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center text-gray-700 transition-all duration-200 hover:scale-110 hover:bg-white hover:shadow-lg ${
-                                                                isHovering
-                                                                    ? "opacity-100 translate-x-0 pointer-events-auto"
-                                                                    : "opacity-0 translate-x-2 pointer-events-none"
-                                                            }`}
-                                                        >
-                                                            <svg
-                                                                className="w-5 h-5"
-                                                                fill="none"
-                                                                stroke="currentColor"
-                                                                viewBox="0 0 24 24"
-                                                            >
-                                                                <path
-                                                                    strokeLinecap="round"
-                                                                    strokeLinejoin="round"
-                                                                    strokeWidth={
-                                                                        2
-                                                                    }
-                                                                    d="M9 5l7 7-7 7"
-                                                                />
-                                                            </svg>
-                                                        </button>
-
-                                                        {/* Image Counter */}
-                                                        <div className="absolute bottom-3 right-3 bg-black/60 backdrop-blur-sm text-white px-2 py-1 rounded-full text-xs font-medium">
-                                                            {currentImageIndex +
-                                                                1}{" "}
-                                                            / {allImages.length}
-                                                        </div>
-                                                    </>
-                                                )}
-                                            </div>
-                                        ) : (
-                                            <div className="w-full h-full flex items-center justify-center text-gray-400 bg-gray-50">
-                                                <div className="text-center">
-                                                    <div className="text-6xl mb-2">
-                                                        📦
-                                                    </div>
-                                                    <div className="text-sm text-gray-500">
-                                                        No image available
-                                                    </div>
-                                                </div>
-                                            </div>
-                                        )}
-                                    </div>
-
-                                    {/* Thumbnail Gallery */}
-                                    {allImages.length > 1 && (
-                                        <div className="grid grid-cols-4 gap-2">
-                                            {allImages
-                                                .slice(0, 4)
-                                                .map((image, index) => (
-                                                    <div
-                                                        key={index}
-                                                        className={`relative aspect-square bg-gray-100 rounded-lg overflow-hidden cursor-pointer border-2 transition-all duration-200 ${
-                                                            currentImageIndex ===
-                                                            index
-                                                                ? "border-blue-500 shadow-md"
-                                                                : "border-gray-200 hover:border-blue-300 hover:shadow-sm"
-                                                        }`}
-                                                        onClick={() => {
-                                                            setCurrentImageIndex(
-                                                                index
-                                                            );
-                                                        }}
-                                                    >
-                                                        <img
-                                                            src={
-                                                                image.image_url
-                                                            }
-                                                            alt={image.caption}
-                                                            className={`w-full h-full object-cover transition-opacity duration-200 ${
-                                                                currentImageIndex ===
-                                                                index
-                                                                    ? "opacity-100"
-                                                                    : "opacity-70 hover:opacity-100"
-                                                            }`}
-                                                        />
-                                                        {/* Active indicator - with pointer-events-none to allow clicks through */}
-                                                        {currentImageIndex ===
-                                                            index && (
-                                                            <div className="absolute inset-0 bg-blue-500/10 pointer-events-none" />
+                                                <span className="flex items-center gap-3">
+                                                    <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-clay-tint text-clay">
+                                                        <Storefront size={18} />
+                                                    </span>
+                                                    <span>
+                                                        <span className="block font-medium text-ink">
+                                                            {platformLabel(link)}
+                                                        </span>
+                                                        {link.store_name && (
+                                                            <span className="block text-xs text-muted">
+                                                                {link.store_name}
+                                                            </span>
                                                         )}
-                                                    </div>
-                                                ))}
-                                            {/* More images indicator */}
-                                            {allImages.length > 4 && (
-                                                <div className="aspect-square bg-gray-100 rounded-lg flex items-center justify-center text-gray-500 text-xs font-medium border-2 border-gray-200 hover:border-gray-400 hover:shadow-sm transition-all duration-200 cursor-pointer">
-                                                    +{allImages.length - 4} more
-                                                </div>
-                                            )}
-                                        </div>
-                                    )}
-                                </div>
-                            </motion.div>
-
-                            {/* Product Details */}
-                            <motion.div
-                                initial={{ opacity: 0, x: 50 }}
-                                animate={
-                                    contentInView ? { opacity: 1, x: 0 } : {}
-                                }
-                                transition={{ duration: 0.8, delay: 0.4 }}
-                                className="space-y-8"
-                            >
-                                <div>
-                                    <h1 className="text-4xl font-bold text-gray-900 mb-4">
-                                        {product.name}
-                                    </h1>
-                                    <div className="text-3xl font-bold text-green-600 mb-6">
-                                        {getDisplayPrice()}
-                                        {product.price_unit && (
-                                            <span className="text-lg text-gray-500 ml-2">
-                                                / {product.price_unit}
-                                            </span>
-                                        )}
-                                    </div>
-                                </div>
-
-                                {product.short_description && (
-                                    <div className="text-lg text-gray-600 leading-relaxed">
-                                        {product.short_description}
-                                    </div>
-                                )}
-
-                                {/* Product Specifications */}
-                                <div className="grid grid-cols-2 gap-4">
-                                    {product.materials &&
-                                        product.materials.length > 0 && (
-                                            <div>
-                                                <h4 className="font-semibold text-gray-900 mb-2">
-                                                    Materials
-                                                </h4>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {product.materials.map(
-                                                        (material, index) => (
-                                                            <span
-                                                                key={index}
-                                                                className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm"
-                                                            >
-                                                                {material}
-                                                            </span>
-                                                        )
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-
-                                    {product.colors &&
-                                        product.colors.length > 0 && (
-                                            <div>
-                                                <h4 className="font-semibold text-gray-900 mb-2">
-                                                    Colors
-                                                </h4>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {product.colors.map(
-                                                        (color, index) => (
-                                                            <span
-                                                                key={index}
-                                                                className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm"
-                                                            >
-                                                                {color}
-                                                            </span>
-                                                        )
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-
-                                    {product.sizes &&
-                                        product.sizes.length > 0 && (
-                                            <div>
-                                                <h4 className="font-semibold text-gray-900 mb-2">
-                                                    Sizes
-                                                </h4>
-                                                <div className="flex flex-wrap gap-2">
-                                                    {product.sizes.map(
-                                                        (size, index) => (
-                                                            <span
-                                                                key={index}
-                                                                className="px-3 py-1 bg-gray-100 text-gray-700 rounded-full text-sm"
-                                                            >
-                                                                {size}
-                                                            </span>
-                                                        )
-                                                    )}
-                                                </div>
-                                            </div>
-                                        )}
-
-                                    {product.minimum_order && (
-                                        <div>
-                                            <h4 className="font-semibold text-gray-900 mb-2">
-                                                Minimum Order
-                                            </h4>
-                                            <p className="text-gray-600">
-                                                {product.minimum_order} pieces
-                                            </p>
-                                        </div>
-                                    )}
-                                </div>
-
-                                {/* E-commerce Links */}
-                                {product.ecommerce_links &&
-                                    product.ecommerce_links.length > 0 && (
-                                        <div>
-                                            <h4 className="font-semibold text-gray-900 mb-4">
-                                                Buy Now
-                                            </h4>
-                                            <div className="grid grid-cols-1 gap-3">
-                                                {product.ecommerce_links.map(
-                                                    (link) => (
-                                                        <button
-                                                            key={link.id}
-                                                            onClick={() =>
-                                                                handleLinkClick(
-                                                                    link
-                                                                )
-                                                            }
-                                                            className="flex items-center justify-between p-4 border-2 border-gray-200 rounded-lg hover:border-blue-400 hover:shadow-lg transition-all duration-300 bg-white hover:bg-blue-50 group"
-                                                        >
-                                                            <div className="flex items-center">
-                                                                <div className="w-10 h-10 bg-gray-100 rounded-lg flex items-center justify-center mr-3">
-                                                                    {link.platform ===
-                                                                        "tokopedia" &&
-                                                                        "🟢"}
-                                                                    {link.platform ===
-                                                                        "shopee" &&
-                                                                        "🟠"}
-                                                                    {link.platform ===
-                                                                        "instagram" &&
-                                                                        "📷"}
-                                                                    {link.platform ===
-                                                                        "whatsapp" &&
-                                                                        "💬"}
-                                                                    {![
-                                                                        "tokopedia",
-                                                                        "shopee",
-                                                                        "instagram",
-                                                                        "whatsapp",
-                                                                    ].includes(
-                                                                        link.platform
-                                                                    ) && "🛒"}
-                                                                </div>
-                                                                <div className="text-left">
-                                                                    <div className="font-medium text-gray-900">
-                                                                        {link.platform_display_name ||
-                                                                            formatPlatformName(
-                                                                                link.platform
-                                                                            )}
-                                                                    </div>
-                                                                    {link.store_name && (
-                                                                        <div className="text-sm text-gray-500">
-                                                                            {
-                                                                                link.store_name
-                                                                            }
-                                                                        </div>
-                                                                    )}
-                                                                </div>
-                                                            </div>
-                                                            <div className="text-right">
-                                                                {link.price_on_platform && (
-                                                                    <div className="font-medium text-gray-900">
-                                                                        Rp{" "}
-                                                                        {new Intl.NumberFormat(
-                                                                            "id-ID"
-                                                                        ).format(
-                                                                            link.price_on_platform
-                                                                        )}
-                                                                    </div>
-                                                                )}
-                                                                <svg
-                                                                    className="w-5 h-5 text-gray-400 ml-auto"
-                                                                    fill="none"
-                                                                    stroke="currentColor"
-                                                                    viewBox="0 0 24 24"
-                                                                >
-                                                                    <path
-                                                                        strokeLinecap="round"
-                                                                        strokeLinejoin="round"
-                                                                        strokeWidth={
-                                                                            2
-                                                                        }
-                                                                        d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"
-                                                                    />
-                                                                </svg>
-                                                            </div>
-                                                        </button>
-                                                    )
-                                                )}
-                                            </div>
-                                        </div>
-                                    )}
-
-                                {/* Tags */}
-                                {product.tags && product.tags.length > 0 && (
-                                    <div>
-                                        <h4 className="font-semibold text-gray-900 mb-3">
-                                            Tags
-                                        </h4>
-                                        <div className="flex flex-wrap gap-2">
-                                            {product.tags.map((tag) => (
-                                                <span
-                                                    key={tag.id}
-                                                    className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm font-medium"
-                                                >
-                                                    #{tag.name}
+                                                    </span>
                                                 </span>
-                                            ))}
-                                        </div>
+                                                <span className="flex items-center gap-3">
+                                                    {link.price_on_platform && (
+                                                        <span className="hidden font-medium text-ink sm:block">
+                                                            Rp
+                                                            {formatRp(
+                                                                link.price_on_platform
+                                                            )}
+                                                        </span>
+                                                    )}
+                                                    <ArrowUpRight
+                                                        size={18}
+                                                        weight="bold"
+                                                        className="text-muted transition-colors group-hover:text-clay"
+                                                    />
+                                                </span>
+                                            </button>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
+
+                            {/* Specs */}
+                            <dl className="mt-8">
+                                <SpecRow
+                                    label="Materials"
+                                    values={product.materials}
+                                />
+                                <SpecRow label="Colours" values={product.colors} />
+                                <SpecRow label="Sizes" values={product.sizes} />
+                                {product.minimum_order && (
+                                    <div className="border-t border-border py-4">
+                                        <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                                            Minimum order
+                                        </dt>
+                                        <dd className="mt-2 text-sm text-ink-soft">
+                                            {product.minimum_order} pcs
+                                        </dd>
                                     </div>
                                 )}
-                            </motion.div>
-                        </div>
+                                {product.production_time && (
+                                    <div className="border-t border-border py-4">
+                                        <dt className="text-xs font-semibold uppercase tracking-[0.14em] text-muted">
+                                            Production time
+                                        </dt>
+                                        <dd className="mt-2 text-sm text-ink-soft">
+                                            {product.production_time}
+                                        </dd>
+                                    </div>
+                                )}
+                            </dl>
 
-                        {/* Product Description */}
-                        {product.description && (
-                            <motion.div
-                                initial={{ opacity: 0, y: 30 }}
-                                animate={
-                                    contentInView ? { opacity: 1, y: 0 } : {}
-                                }
-                                transition={{ duration: 0.8, delay: 0.6 }}
-                                className="mt-16 prose prose-lg max-w-none"
-                            >
-                                <h3 className="text-2xl font-bold text-gray-900 mb-6">
-                                    Description
-                                </h3>
-                                <div
-                                    className="text-gray-600 leading-relaxed"
-                                    dangerouslySetInnerHTML={{
-                                        __html: product.description,
-                                    }}
-                                />
-                            </motion.div>
-                        )}
-                    </motion.div>
-                </div>
+                            {product.tags?.length > 0 && (
+                                <div className="mt-6 flex flex-wrap items-center gap-2">
+                                    <Tag size={15} className="text-muted" />
+                                    {product.tags.map((t) => (
+                                        <span
+                                            key={t.id}
+                                            className="rounded-full bg-sand px-3 py-1 text-sm text-ink-soft"
+                                        >
+                                            {t.name}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                        </Reveal>
+                    </div>
+
+                    {/* Full description */}
+                    {product.description && (
+                        <Reveal className="mt-16 max-w-[68ch]">
+                            <h2 className="font-display text-2xl tracking-tight text-ink">
+                                About this product
+                            </h2>
+                            <div
+                                className="richtext mt-5"
+                                dangerouslySetInnerHTML={{
+                                    __html: product.description,
+                                }}
+                            />
+                        </Reveal>
+                    )}
+                </Container>
             </section>
 
-            {/* Related Products */}
-            {relatedProducts && relatedProducts.length > 0 && (
-                <section className="py-20 bg-gray-900 text-white relative">
-                    <div className="absolute inset-0 backdrop-blur-sm" />
-                    <div className="container mx-auto px-6 relative z-10">
-                        <motion.h2
-                            initial={{ opacity: 0, y: 30 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8 }}
-                            className="text-3xl font-bold text-center mb-12 text-white"
-                        >
-                            Related Products from {village?.name}
-                        </motion.h2>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-                            {relatedProducts.map((relatedProduct, index) => (
-                                <div
-                                    key={relatedProduct.id}
-                                    className="[&_*]:text-white [&_*]:border-white/30"
-                                >
-                                    <ProductCard
-                                        product={relatedProduct}
-                                        index={index}
-                                        village={village}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
-            )}
-
-            {/* Related Stories */}
-            {relatedStories && relatedStories.length > 0 && (
-                <section className="py-20 bg-gray-900 text-white relative">
-                    <div className="absolute inset-0 backdrop-blur-sm" />
-                    <div className="container mx-auto px-6 relative z-10">
-                        <motion.h2
-                            initial={{ opacity: 0, y: 30 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8 }}
-                            className="text-3xl font-bold text-center mb-12 text-white"
-                        >
-                            Stories about {product.name}
-                        </motion.h2>
-
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                            {relatedStories.map((story, index) => (
-                                <div
-                                    key={story.id}
-                                    className="[&_*]:text-white [&_*]:border-white/30"
-                                >
-                                    <ArticleCard
-                                        article={story}
-                                        index={index}
-                                        village={village}
-                                    />
-                                </div>
-                            ))}
-                        </div>
-                    </div>
-                </section>
-            )}
-
-            {/* Lightbox Modal */}
-            {isLightboxOpen && (
-                <ProductLightboxModal
-                    images={allImages}
-                    currentIndex={currentImageIndex}
-                    onClose={closeLightbox}
-                    onNavigate={navigateImage}
-                />
-            )}
-        </MainLayout>
-    );
-};
-
-// Product Lightbox Modal Component
-const ProductLightboxModal = ({
-    images,
-    currentIndex,
-    onClose,
-    onNavigate,
-}) => {
-    useEffect(() => {
-        const handleKeyDown = (e) => {
-            if (e.key === "Escape") onClose();
-            if (e.key === "ArrowLeft") onNavigate("prev");
-            if (e.key === "ArrowRight") onNavigate("next");
-        };
-
-        document.addEventListener("keydown", handleKeyDown);
-        document.body.style.overflow = "hidden";
-
-        return () => {
-            document.removeEventListener("keydown", handleKeyDown);
-            document.body.style.overflow = "unset";
-        };
-    }, [onClose, onNavigate]);
-
-    const currentImage = images[currentIndex];
-
-    return (
-        <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 bg-black/95 backdrop-blur-md z-50 flex items-center justify-center p-4"
-            onClick={onClose}
-        >
-            <div className="relative max-w-7xl max-h-full">
-                {/* Close Button */}
-                <button
-                    onClick={onClose}
-                    className="absolute top-4 right-4 z-10 text-white hover:text-gray-300 transition-colors p-2 bg-black/50 rounded-full"
-                >
-                    <svg
-                        className="w-6 h-6"
-                        fill="none"
-                        stroke="currentColor"
-                        viewBox="0 0 24 24"
-                    >
-                        <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M6 18L18 6M6 6l12 12"
-                        />
-                    </svg>
-                </button>
-
-                {/* Navigation Buttons */}
-                {images.length > 1 && (
-                    <>
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onNavigate("prev");
-                            }}
-                            className="absolute left-4 top-1/2 transform -translate-y-1/2 z-10 text-white hover:text-gray-300 transition-colors p-2 bg-black/50 rounded-full"
-                        >
-                            <svg
-                                className="w-6 h-6"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M15 19l-7-7 7-7"
-                                />
-                            </svg>
-                        </button>
-
-                        <button
-                            onClick={(e) => {
-                                e.stopPropagation();
-                                onNavigate("next");
-                            }}
-                            className="absolute right-4 top-1/2 transform -translate-y-1/2 z-10 text-white hover:text-gray-300 transition-colors p-2 bg-black/50 rounded-full"
-                        >
-                            <svg
-                                className="w-6 h-6"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M9 5l7 7-7 7"
-                                />
-                            </svg>
-                        </button>
-                    </>
-                )}
-
-                {/* Image */}
-                <div className="relative" onClick={(e) => e.stopPropagation()}>
-                    <img
-                        src={currentImage.image_url}
-                        alt={currentImage.caption}
-                        className="max-w-full max-h-[80vh] object-contain mx-auto rounded-lg shadow-2xl"
-                    />
-
-                    {/* Image Info */}
-                    <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/90 to-transparent p-6 rounded-b-lg">
-                        <div className="flex items-center justify-between text-white">
+            {/* Related */}
+            {relatedProducts.length > 0 && (
+                <section className="border-t border-border bg-sand-deep py-16 md:py-24">
+                    <Container>
+                        <div className="flex items-end justify-between">
                             <div>
-                                <div className="text-lg font-semibold mb-1">
-                                    {currentImage.caption}
-                                </div>
-                                {currentImage.is_primary && (
-                                    <div className="text-sm text-blue-300 mb-2">
-                                        ⭐ Primary Image
-                                    </div>
-                                )}
+                                <Eyebrow>More from the market</Eyebrow>
+                                <h2 className="mt-4 font-display text-3xl tracking-tight text-ink md:text-4xl">
+                                    You might also like
+                                </h2>
                             </div>
-                            <div className="text-sm text-gray-400">
-                                {currentIndex + 1} / {images.length}
-                            </div>
+                            <Link
+                                href="/products"
+                                className="hidden items-center gap-1.5 text-sm font-semibold text-clay transition-transform hover:translate-x-0.5 sm:flex"
+                            >
+                                View all
+                                <ArrowRight size={15} weight="bold" />
+                            </Link>
                         </div>
-                    </div>
-                </div>
-            </div>
-        </motion.div>
+                        <div className="mt-10 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                            {relatedProducts.slice(0, 4).map((p, i) => (
+                                <ProductCard key={p.id} product={p} index={i} />
+                            ))}
+                        </div>
+                    </Container>
+                </section>
+            )}
+
+            <AnimatePresence>
+                {lightboxOpen && (
+                    <Lightbox
+                        images={images}
+                        index={current}
+                        onClose={() => setLightboxOpen(false)}
+                        onNavigate={navigate}
+                    />
+                )}
+            </AnimatePresence>
+        </MainLayout>
     );
 };
 

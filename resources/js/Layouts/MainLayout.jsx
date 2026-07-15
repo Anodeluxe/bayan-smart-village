@@ -1,466 +1,322 @@
 // resources/js/Layouts/MainLayout.jsx
-import React, { useEffect, useState } from "react";
+// Sasak Heritage Editorial chrome — light sand header + editorial footer.
+import { useState } from "react";
 import { Head, Link, usePage } from "@inertiajs/react";
-import { motion, AnimatePresence } from "framer-motion";
+import {
+    motion,
+    AnimatePresence,
+    useScroll,
+    useMotionValueEvent,
+    useReducedMotion,
+} from "framer-motion";
+import {
+    List,
+    X,
+    Phone,
+    EnvelopeSimple,
+    MapPin,
+    ArrowUpRight,
+} from "@phosphor-icons/react";
+import Container from "@/Components/ui/Container";
+import { spring } from "@/Components/ui/motion";
+
+const NAV = [
+    { name: "Home", href: "/" },
+    { name: "Places", href: "/places" },
+    { name: "Makers", href: "/smes" },
+    { name: "Market", href: "/products" },
+    { name: "Stories", href: "/articles" },
+    { name: "Gallery", href: "/gallery" },
+];
+
+const isActivePath = (href) => {
+    if (typeof window === "undefined") return false;
+    const path = window.location.pathname;
+    return href === "/" ? path === "/" : path.startsWith(href);
+};
 
 export default function MainLayout({ children, title = "", description = "" }) {
     const { props } = usePage();
-    const { village } = props;
-    const [isMenuOpen, setIsMenuOpen] = useState(false);
-    const [scrollY, setScrollY] = useState(0);
-    const [isScrolled, setIsScrolled] = useState(false);
+    const village = props.village;
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
+    const reduce = useReducedMotion();
 
-    // Enhanced scroll detection
-    useEffect(() => {
-        const handleScroll = () => {
-            const currentScrollY = window.scrollY;
-            setScrollY(currentScrollY);
-            setIsScrolled(currentScrollY > 50);
-        };
+    const { scrollY } = useScroll();
+    useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 24));
 
-        window.addEventListener("scroll", handleScroll, { passive: true });
-        return () => window.removeEventListener("scroll", handleScroll);
-    }, []);
-
-    // Village-specific navigation items
-    const getNavigationItems = () => {
-        const baseItems = [
-            { name: "Home", href: "/", icon: "🏠" },
-            { name: "Places", href: "/places", icon: "📍" },
-            { name: "Businesses", href: "/smes", icon: "🏢" },
-            { name: "Products", href: "/products", icon: "🛍️" },
-            { name: "Articles", href: "/articles", icon: "📖" },
-            { name: "Gallery", href: "/gallery", icon: "📸" },
-        ];
-
-        // Add village-specific items if needed
-        if (village?.settings?.show_events) {
-            baseItems.push({ name: "Events", href: "/events", icon: "🎉" });
-        }
-
-        return baseItems;
-    };
-
-    const navigation = getNavigationItems();
-
-    // Helper function to check if current path matches href
-    const isCurrentPath = (href) => {
-        if (href === "/") {
-            return window.location.pathname === "/";
-        }
-        return window.location.pathname.startsWith(href);
-    };
+    const villageName = village?.name || "Bayan";
+    const year = new Date().getFullYear();
 
     return (
-        <>
+        <div data-village={village?.slug} className="flex min-h-[100dvh] flex-col bg-sand text-ink">
             <Head>
                 <title>
                     {title
-                        ? `${title} - ${village?.name || "Smart Village"}`
-                        : village?.name || "Smart Village"}
+                        ? `${title} — ${villageName}`
+                        : `${villageName} — Sasak Heritage Village`}
                 </title>
                 <meta
                     name="description"
                     content={
                         description ||
                         village?.description ||
-                        "Welcome to our smart village"
+                        `${villageName}, a traditional Sasak village in the foothills of Rinjani, North Lombok.`
                     }
-                />
-                <meta
-                    name="viewport"
-                    content="width=device-width, initial-scale=1"
                 />
             </Head>
 
-            {/* Enhanced Village-Aware Navigation */}
-            <motion.header
-                className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-                    isScrolled
-                        ? "bg-black/95 backdrop-blur-xl border-b border-white/10 shadow-2xl"
-                        : "bg-transparent"
-                }`}
-                initial={{ y: -100 }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.8, type: "spring" }}
+            {/* Skip link for keyboard users */}
+            <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-clay focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-surface"
             >
-                <nav className="container mx-auto px-6 py-4">
-                    <div className="flex items-center justify-between">
-                        {/* Enhanced Village Branding */}
-                        <Link
-                            href="/"
-                            className="flex items-center space-x-3 group"
-                        >
-                            <motion.div
-                                whileHover={{ rotate: 360, scale: 1.1 }}
-                                transition={{ duration: 0.6 }}
-                                className="w-10 h-10 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center overflow-hidden"
-                            >
-                                {village?.image_url ? (
-                                    <img
-                                        src={village.image_url}
-                                        alt={village.name}
-                                        className="w-full h-full object-cover"
-                                    />
-                                ) : (
-                                    <span className="text-white text-sm">
-                                        🏘️
-                                    </span>
-                                )}
-                            </motion.div>
-                            <div className="flex flex-col">
-                                <motion.span
-                                    className="text-white font-bold text-xl group-hover:text-green-400 transition-colors duration-300"
-                                    whileHover={{ scale: 1.05 }}
-                                >
-                                    {village?.name || "Smart Village"}
-                                </motion.span>
-                                {village?.description && (
-                                    <span className="text-white/60 text-xs hidden sm:block">
-                                        {village.description.substring(0, 30)}
-                                        ...
-                                    </span>
-                                )}
-                            </div>
-                        </Link>
+                Skip to content
+            </a>
 
-                        {/* Desktop Navigation with Enhanced Styling */}
-                        <div className="hidden md:flex items-center space-x-1">
-                            {navigation.map((item, index) => {
-                                const isCurrent = isCurrentPath(item.href);
-                                return (
-                                    <motion.div
-                                        key={item.name}
-                                        initial={{ opacity: 0, y: -20 }}
-                                        animate={{ opacity: 1, y: 0 }}
-                                        transition={{
-                                            delay: index * 0.1 + 0.3,
-                                        }}
-                                    >
+            {/* Header */}
+            <motion.header
+                initial={reduce ? false : { y: -64 }}
+                animate={{ y: 0 }}
+                transition={spring}
+                className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
+                    scrolled
+                        ? "border-b border-border bg-sand/85 backdrop-blur-md"
+                        : "border-b border-transparent bg-transparent"
+                }`}
+            >
+                <Container className="flex h-[72px] items-center justify-between">
+                    <Link
+                        href="/"
+                        className="group flex items-center gap-3"
+                        aria-label={`${villageName} — home`}
+                    >
+                        <span className="flex h-10 w-10 items-center justify-center overflow-hidden rounded-full bg-clay text-surface">
+                            {village?.image_url ? (
+                                <img
+                                    src={village.image_url}
+                                    alt=""
+                                    className="h-full w-full object-cover"
+                                />
+                            ) : (
+                                <span className="font-display text-lg font-semibold">
+                                    {villageName.charAt(0)}
+                                </span>
+                            )}
+                        </span>
+                        <span className="flex flex-col leading-none">
+                            <span className="font-display text-xl font-semibold tracking-tight text-ink">
+                                {villageName}
+                            </span>
+                            <span className="mt-0.5 text-[11px] font-medium uppercase tracking-[0.18em] text-muted">
+                                Smart Village
+                            </span>
+                        </span>
+                    </Link>
+
+                    {/* Desktop nav */}
+                    <nav className="hidden items-center gap-1 md:flex">
+                        {NAV.map((item) => {
+                            const active = isActivePath(item.href);
+                            return (
+                                <Link
+                                    key={item.name}
+                                    href={item.href}
+                                    className={`relative rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                                        active
+                                            ? "text-clay"
+                                            : "text-ink-soft hover:text-ink"
+                                    }`}
+                                >
+                                    {item.name}
+                                    {active && (
+                                        <motion.span
+                                            layoutId="nav-active"
+                                            className="absolute inset-x-3 -bottom-0.5 h-0.5 rounded-full bg-clay"
+                                        />
+                                    )}
+                                </Link>
+                            );
+                        })}
+                    </nav>
+
+                    <button
+                        className="flex h-11 w-11 items-center justify-center rounded-full text-ink md:hidden"
+                        onClick={() => setMenuOpen((v) => !v)}
+                        aria-label={menuOpen ? "Close menu" : "Open menu"}
+                        aria-expanded={menuOpen}
+                    >
+                        {menuOpen ? (
+                            <X size={22} weight="bold" />
+                        ) : (
+                            <List size={22} weight="bold" />
+                        )}
+                    </button>
+                </Container>
+
+                {/* Mobile sheet */}
+                <AnimatePresence>
+                    {menuOpen && (
+                        <motion.div
+                            initial={{ opacity: 0, height: 0 }}
+                            animate={{ opacity: 1, height: "auto" }}
+                            exit={{ opacity: 0, height: 0 }}
+                            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                            className="overflow-hidden border-t border-border bg-sand md:hidden"
+                        >
+                            <Container className="flex flex-col gap-1 py-4">
+                                {NAV.map((item) => {
+                                    const active = isActivePath(item.href);
+                                    return (
                                         <Link
+                                            key={item.name}
                                             href={item.href}
-                                            className={`relative px-4 py-2 rounded-lg transition-all duration-300 group flex items-center space-x-2 ${
-                                                isCurrent
-                                                    ? "text-green-400 bg-white/10"
-                                                    : "text-white/80 hover:text-white"
+                                            onClick={() => setMenuOpen(false)}
+                                            className={`rounded-xl px-4 py-3 text-base font-medium transition-colors ${
+                                                active
+                                                    ? "bg-clay-tint text-clay-deep"
+                                                    : "text-ink-soft hover:bg-surface"
                                             }`}
                                         >
-                                            <span className="text-sm">
-                                                {item.icon}
-                                            </span>
-                                            <span>{item.name}</span>
-
-                                            {/* Hover background */}
-                                            <motion.div
-                                                className="absolute inset-0 bg-white/10 rounded-lg"
-                                                initial={{
-                                                    scale: 0,
-                                                    opacity: 0,
-                                                }}
-                                                whileHover={{
-                                                    scale: 1,
-                                                    opacity: isCurrent ? 0 : 1,
-                                                }}
-                                                transition={{ duration: 0.2 }}
-                                            />
-
-                                            {/* Active indicator */}
-                                            {isCurrent && (
-                                                <motion.div
-                                                    layoutId="active-nav"
-                                                    className="absolute bottom-0 left-1/2 w-1 h-1 bg-green-400 rounded-full"
-                                                    style={{ x: "-50%" }}
-                                                />
-                                            )}
+                                            {item.name}
                                         </Link>
-                                    </motion.div>
-                                );
-                            })}
-                        </div>
-
-                        {/* Enhanced Mobile Menu Button */}
-                        <motion.button
-                            className="md:hidden relative w-10 h-10 flex items-center justify-center"
-                            onClick={() => setIsMenuOpen(!isMenuOpen)}
-                            whileTap={{ scale: 0.9 }}
-                        >
-                            <motion.div
-                                animate={{ rotate: isMenuOpen ? 180 : 0 }}
-                                transition={{ duration: 0.3 }}
-                            >
-                                {isMenuOpen ? (
-                                    <motion.div
-                                        initial={{ rotate: -90 }}
-                                        animate={{ rotate: 0 }}
-                                        className="text-white text-xl"
-                                    >
-                                        ✕
-                                    </motion.div>
-                                ) : (
-                                    <motion.div
-                                        initial={{ rotate: 90 }}
-                                        animate={{ rotate: 0 }}
-                                        className="text-white text-xl"
-                                    >
-                                        ☰
-                                    </motion.div>
-                                )}
-                            </motion.div>
-                        </motion.button>
-                    </div>
-
-                    {/* Enhanced Mobile Navigation */}
-                    <AnimatePresence>
-                        {isMenuOpen && (
-                            <motion.div
-                                initial={{ opacity: 0, height: 0, y: -20 }}
-                                animate={{ opacity: 1, height: "auto", y: 0 }}
-                                exit={{ opacity: 0, height: 0, y: -20 }}
-                                transition={{ duration: 0.4, ease: "easeOut" }}
-                                className="md:hidden mt-6 bg-black/90 backdrop-blur-md rounded-2xl border border-white/10 overflow-hidden"
-                            >
-                                <div className="p-4 space-y-2">
-                                    {navigation.map((item, index) => {
-                                        const isCurrent = isCurrentPath(
-                                            item.href
-                                        );
-                                        return (
-                                            <motion.div
-                                                key={item.name}
-                                                initial={{ opacity: 0, x: -20 }}
-                                                animate={{ opacity: 1, x: 0 }}
-                                                transition={{
-                                                    delay: index * 0.1,
-                                                }}
+                                    );
+                                })}
+                                {(village?.phone_number || village?.email) && (
+                                    <div className="mt-2 border-t border-border px-4 pt-4 text-sm text-muted">
+                                        {village?.phone_number && (
+                                            <a
+                                                href={`tel:${village.phone_number}`}
+                                                className="flex items-center gap-2 py-1"
                                             >
-                                                <Link
-                                                    href={item.href}
-                                                    className={`flex items-center space-x-3 px-4 py-3 rounded-lg transition-all duration-300 ${
-                                                        isCurrent
-                                                            ? "text-green-400 bg-white/20"
-                                                            : "text-white hover:text-green-400 hover:bg-white/10"
-                                                    }`}
-                                                    onClick={() =>
-                                                        setIsMenuOpen(false)
-                                                    }
-                                                >
-                                                    <span className="text-lg">
-                                                        {item.icon}
-                                                    </span>
-                                                    <span className="font-medium">
-                                                        {item.name}
-                                                    </span>
-                                                    {isCurrent && (
-                                                        <span className="ml-auto text-xs">
-                                                            •
-                                                        </span>
-                                                    )}
-                                                </Link>
-                                            </motion.div>
-                                        );
-                                    })}
-
-                                    {/* Mobile Village Info */}
-                                    <motion.div
-                                        initial={{ opacity: 0, x: -20 }}
-                                        animate={{ opacity: 1, x: 0 }}
-                                        transition={{
-                                            delay: navigation.length * 0.1,
-                                        }}
-                                        className="border-t border-white/10 pt-4 mt-4"
-                                    >
-                                        <div className="px-4 py-2">
-                                            <div className="text-green-400 font-semibold mb-2">
-                                                Village Info
-                                            </div>
-                                            {village?.phone_number && (
-                                                <div className="text-white/70 text-sm mb-1">
-                                                    📞 {village.phone_number}
-                                                </div>
-                                            )}
-                                            {village?.email && (
-                                                <div className="text-white/70 text-sm">
-                                                    ✉️ {village.email}
-                                                </div>
-                                            )}
-                                        </div>
-                                    </motion.div>
-                                </div>
-                            </motion.div>
-                        )}
-                    </AnimatePresence>
-                </nav>
+                                                <Phone size={16} />
+                                                {village.phone_number}
+                                            </a>
+                                        )}
+                                        {village?.email && (
+                                            <a
+                                                href={`mailto:${village.email}`}
+                                                className="flex items-center gap-2 py-1"
+                                            >
+                                                <EnvelopeSimple size={16} />
+                                                {village.email}
+                                            </a>
+                                        )}
+                                    </div>
+                                )}
+                            </Container>
+                        </motion.div>
+                    )}
+                </AnimatePresence>
             </motion.header>
 
-            {/* Main Content */}
-            <main>{children}</main>
+            <main id="main" className="flex-1">
+                {children}
+            </main>
 
-            {/* Enhanced Village-Aware Footer - More efficient spacing */}
-            <footer className="bg-black text-white py-12 md:py-16 relative overflow-hidden">
-                {/* Background decorations */}
-                <div className="absolute inset-0 opacity-5">
-                    <motion.div
-                        animate={{ rotate: 360 }}
-                        transition={{
-                            duration: 50,
-                            repeat: Infinity,
-                            ease: "linear",
-                        }}
-                        className="absolute top-20 left-20 w-32 h-32 border border-white rounded-full"
-                    />
-                    <motion.div
-                        animate={{ rotate: -360 }}
-                        transition={{
-                            duration: 60,
-                            repeat: Infinity,
-                            ease: "linear",
-                        }}
-                        className="absolute bottom-20 right-20 w-24 h-24 border border-white"
-                    />
-                </div>
-
-                <div className="container mx-auto px-4 md:px-6 relative z-10">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8 md:gap-12">
-                        {/* Village Information */}
-                        <motion.div
-                            className="col-span-1"
-                            initial={{ opacity: 0, y: 30 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8 }}
-                        >
-                            <div className="flex items-center space-x-3 mb-6">
-                                <div className="w-12 h-12 bg-gradient-to-br from-green-400 to-blue-500 rounded-full flex items-center justify-center overflow-hidden">
+            {/* Footer */}
+            <footer className="mt-auto bg-ink text-sand">
+                <Container className="py-16 md:py-20">
+                    <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
+                        <div className="md:col-span-5">
+                            <div className="flex items-center gap-3">
+                                <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-clay text-surface">
                                     {village?.image_url ? (
                                         <img
                                             src={village.image_url}
-                                            alt={village.name}
-                                            className="w-full h-full object-cover"
+                                            alt=""
+                                            className="h-full w-full object-cover"
                                         />
                                     ) : (
-                                        <span className="text-white">🏘️</span>
+                                        <span className="font-display text-lg font-semibold">
+                                            {villageName.charAt(0)}
+                                        </span>
                                     )}
-                                </div>
-                                <h3 className="text-2xl font-bold">
-                                    {village?.name || "Smart Village"}
-                                </h3>
+                                </span>
+                                <span className="font-display text-2xl font-semibold tracking-tight">
+                                    {villageName}
+                                </span>
                             </div>
-
-                            <p className="text-gray-400 mb-6 leading-relaxed">
+                            <p className="mt-5 max-w-[44ch] text-sm leading-relaxed text-sand/70">
                                 {village?.description ||
-                                    "Discover the beauty and culture of our village"}
+                                    "A traditional Sasak village in the foothills of Rinjani, keeping its crafts, places, and stories alive online."}
                             </p>
-
-                            <div className="space-y-3">
+                            <div className="mt-6 space-y-2 text-sm text-sand/80">
                                 {village?.phone_number && (
-                                    <motion.div
-                                        className="flex items-center space-x-3 text-gray-400 hover:text-white transition-colors duration-300"
-                                        whileHover={{ x: 5 }}
+                                    <a
+                                        href={`tel:${village.phone_number}`}
+                                        className="flex items-center gap-2.5 transition-colors hover:text-sand"
                                     >
-                                        <span>📞</span>
-                                        <a href={`tel:${village.phone_number}`}>
-                                            {village.phone_number}
-                                        </a>
-                                    </motion.div>
+                                        <Phone size={16} weight="fill" className="text-clay" />
+                                        {village.phone_number}
+                                    </a>
                                 )}
                                 {village?.email && (
-                                    <motion.div
-                                        className="flex items-center space-x-3 text-gray-400 hover:text-white transition-colors duration-300"
-                                        whileHover={{ x: 5 }}
+                                    <a
+                                        href={`mailto:${village.email}`}
+                                        className="flex items-center gap-2.5 transition-colors hover:text-sand"
                                     >
-                                        <span>✉️</span>
-                                        <a href={`mailto:${village.email}`}>
-                                            {village.email}
-                                        </a>
-                                    </motion.div>
+                                        <EnvelopeSimple size={16} weight="fill" className="text-clay" />
+                                        {village.email}
+                                    </a>
                                 )}
                                 {village?.address && (
-                                    <motion.div
-                                        className="flex items-center space-x-3 text-gray-400 hover:text-white transition-colors duration-300"
-                                        whileHover={{ x: 5 }}
-                                    >
-                                        <span>📍</span>
-                                        <span>{village.address}</span>
-                                    </motion.div>
+                                    <p className="flex items-start gap-2.5 text-sand/70">
+                                        <MapPin size={16} weight="fill" className="mt-0.5 shrink-0 text-clay" />
+                                        {village.address}
+                                    </p>
                                 )}
                             </div>
-                        </motion.div>
+                        </div>
 
-                        {/* Quick Links */}
-                        <motion.div
-                            className="col-span-1 align-self-start"
-                            initial={{ opacity: 0, y: 30 }}
-                            whileInView={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8, delay: 0.2 }}
-                        >
-                            <h4 className="text-lg font-semibold mb-6 text-green-400">
-                                Quick Links
-                            </h4>
-                            <ul className="space-y-3">
-                                {navigation.map((item, index) => (
-                                    <motion.li
-                                        key={item.name}
-                                        whileHover={{ x: 5 }}
-                                        transition={{ duration: 0.2 }}
-                                    >
+                        <nav className="md:col-span-3 md:col-start-8">
+                            <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-sand/50">
+                                Explore
+                            </h2>
+                            <ul className="mt-5 space-y-3">
+                                {NAV.map((item) => (
+                                    <li key={item.name}>
                                         <Link
                                             href={item.href}
-                                            className="flex items-center space-x-2 text-gray-400 hover:text-white transition-colors duration-300"
+                                            className="text-sm text-sand/80 transition-colors hover:text-clay"
                                         >
-                                            <span className="text-sm">
-                                                {item.icon}
-                                            </span>
-                                            <span>{item.name}</span>
+                                            {item.name}
                                         </Link>
-                                    </motion.li>
+                                    </li>
                                 ))}
                             </ul>
-                        </motion.div>
+                        </nav>
+
+                        <div className="md:col-span-2">
+                            <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-sand/50">
+                                Region
+                            </h2>
+                            <p className="mt-5 text-sm leading-relaxed text-sand/70">
+                                Kecamatan Bayan
+                                <br />
+                                North Lombok, NTB
+                                <br />
+                                Indonesia
+                            </p>
+                            <a
+                                href="https://kecamatanbayan.id"
+                                className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-clay transition-colors hover:text-sand"
+                            >
+                                kecamatanbayan.id
+                                <ArrowUpRight size={14} weight="bold" />
+                            </a>
+                        </div>
                     </div>
 
-                    {/* Footer Bottom - Compact and efficient */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        whileInView={{ opacity: 1 }}
-                        transition={{ duration: 0.8, delay: 0.6 }}
-                        className="border-t border-gray-800 mt-8 pt-6 flex flex-col sm:flex-row items-center justify-between space-y-3 sm:space-y-0"
-                    >
-                        <div className="text-center sm:text-left">
-                            <p className="text-gray-400 text-xs leading-relaxed">
-                                &copy; {new Date().getFullYear()}{" "}
-                                {village?.name || "Smart Village"} • Made with
-                                ❤️ for our community
-                            </p>
-                            <p className="text-gray-500 text-xs mt-1">
-                                Powered by{" "}
-                                <a
-                                    href="https://www.claude.ai"
-                                    className="text-orange-400 hover:underline"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    Claude
-                                </a>{" "}
-                                and{" "}
-                                <a
-                                    href="https://www.openai.com/chatgpt"
-                                    className="text-blue-400 hover:underline"
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    ChatGPT
-                                </a>
-                            </p>
-                        </div>
-                        <motion.div
-                            className="text-xs text-gray-500 flex items-center"
-                            animate={{ opacity: [0.5, 1, 0.5] }}
-                            transition={{ duration: 2, repeat: Infinity }}
-                        >
-                            🌱 Growing Together
-                        </motion.div>
-                    </motion.div>
-                </div>
+                    <div className="mt-14 flex flex-col gap-2 border-t border-sand/15 pt-6 text-xs text-sand/55 sm:flex-row sm:items-center sm:justify-between">
+                        <p>
+                            © {year} {villageName}. Part of the Kecamatan Bayan
+                            Smart Village network.
+                        </p>
+                        <p>Built to keep Sasak heritage close at hand.</p>
+                    </div>
+                </Container>
             </footer>
-        </>
+        </div>
     );
 }

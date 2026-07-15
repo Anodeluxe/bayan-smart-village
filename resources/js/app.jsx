@@ -19,6 +19,11 @@ createInertiaApp({
         root.render(<App {...props} />);
     },
     progress: {
-        color: "#4F46E5",
+        // Match the village accent: forest green for Senaru, clay for everything else
+        color: (() => {
+            const slug = document.querySelector('meta[name="village-slug"]')?.content;
+            return slug === "senaru" ? "#3a7a55" : "#B45A38";
+        })(),
+        showSpinner: false,
     },
 });

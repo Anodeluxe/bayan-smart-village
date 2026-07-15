@@ -1,321 +1,247 @@
-// resources/js/Pages/Products/Index.jsx
-import React, { useState, useEffect } from "react";
+// resources/js/Pages/Village/Products/Index.jsx
+// Sasak Heritage Editorial product catalogue. See ./DESIGN.md.
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Head, Link } from "@inertiajs/react";
-import {
-    motion,
-    AnimatePresence,
-    useScroll,
-    useTransform,
-} from "framer-motion";
+import { Basket } from "@phosphor-icons/react";
 import MainLayout from "@/Layouts/MainLayout";
-import HeroSection from "@/Components/HeroSection";
-import MediaBackground from "@/Components/MediaBackground";
+import Container from "@/Components/ui/Container";
+import Button from "@/Components/ui/Button";
+import Eyebrow from "@/Components/ui/Eyebrow";
+import Reveal from "@/Components/ui/Reveal";
 import FilterControls from "@/Components/FilterControls";
-import SectionHeader from "@/Components/SectionHeader";
-import { ProductCard } from "@/Components/Cards/Index";
 import Pagination from "@/Components/Pagination";
-import SlideshowBackground from "@/Components/SlideshowBackground";
-import { useSlideshowData, slideshowConfigs } from "@/hooks/useSlideshowData";
+import { ProductCard } from "@/Components/Cards/Index";
+
+const SORT_OPTIONS = [
+    { value: "featured", label: "Featured" },
+    { value: "newest", label: "Newest" },
+    { value: "oldest", label: "Oldest" },
+    { value: "name", label: "Name A–Z" },
+    { value: "price_low", label: "Price: low to high" },
+    { value: "price_high", label: "Price: high to low" },
+    { value: "popular", label: "Most viewed" },
+];
+
+const priceOf = (p, hi = false) =>
+    p.price ||
+    (hi ? p.price_range_max : p.price_range_min) ||
+    p.price_range_min ||
+    0;
+
+const ProductCardSkeleton = () => (
+    <div className="overflow-hidden rounded-2xl border border-border bg-surface">
+        <div className="aspect-[4/3] animate-pulse bg-sand-deep" />
+        <div className="space-y-3 p-5">
+            <div className="h-3 w-20 animate-pulse rounded bg-sand-deep" />
+            <div className="h-5 w-3/4 animate-pulse rounded bg-sand-deep" />
+            <div className="h-3 w-full animate-pulse rounded bg-sand-deep" />
+            <div className="flex justify-between pt-3">
+                <div className="h-5 w-20 animate-pulse rounded bg-sand-deep" />
+                <div className="h-5 w-12 animate-pulse rounded bg-sand-deep" />
+            </div>
+        </div>
+    </div>
+);
 
 const ProductsPage = ({ village, products, categories = [], filters = {} }) => {
-    // Ensure we have valid data
-    const productData = products?.data || [];
-    const filterData = filters || {};
-    const categoryData = categories || [];
+    const malformed = !products || !Array.isArray(products.data);
+    const items = malformed ? [] : products.data;
 
-    const [filteredProducts, setFilteredProducts] = useState(productData);
-    const [searchTerm, setSearchTerm] = useState(filterData.search || "");
+    const [searchInput, setSearchInput] = useState(filters.search || "");
+    const [searchTerm, setSearchTerm] = useState(filters.search || "");
     const [selectedCategory, setSelectedCategory] = useState(
-        filterData.category || ""
+        filters.category || ""
     );
-    const [sortBy, setSortBy] = useState(filterData.sort || "featured");
-    const { scrollY } = useScroll();
+    const [sortBy, setSortBy] = useState(filters.sort || "featured");
+    const [pending, setPending] = useState(false);
+    const firstRun = useRef(true);
 
-    // Prepare slideshow data using the custom hook
-    const slideshowImages = useSlideshowData(productData, slideshowConfigs.products);
-
-    // Color overlay for Products sections - multiple scroll points for footer visibility
-    const colorOverlay = useTransform(
-        scrollY,
-        [0, 800, 1600, 2400],
-        [
-            "linear-gradient(to bottom, rgba(0,0,0,0.4), rgba(0,0,0,0.5))", // Hero - darker for better card visibility
-            "linear-gradient(to bottom, rgba(34,197,94,0.7), rgba(0,135,90,0.8))", // Products Grid - green, darker for better card visibility
-            "linear-gradient(to bottom, rgba(0,135,90,0.6), rgba(6,78,59,0.7))", // Mid transition
-            "linear-gradient(to bottom, rgba(6,78,59,0.4), rgba(0,0,0,0.6))", // End fade to black for footer
-        ]
-    );
-
+    // Debounced search → drives a real, brief loading state.
     useEffect(() => {
-        let filtered = productData;
+        if (firstRun.current) {
+            firstRun.current = false;
+            return undefined;
+        }
+        setPending(true);
+        const t = setTimeout(() => {
+            setSearchTerm(searchInput);
+            setPending(false);
+        }, 220);
+        return () => clearTimeout(t);
+    }, [searchInput]);
 
-        // Filter by search
-        if (searchTerm) {
-            filtered = filtered.filter(
-                (product) =>
-                    product.name
-                        .toLowerCase()
-                        .includes(searchTerm.toLowerCase()) ||
-                    product.description
-                        ?.toLowerCase()
-                        .includes(searchTerm.toLowerCase()) ||
-                    product.short_description
-                        ?.toLowerCase()
-                        .includes(searchTerm.toLowerCase())
+    const filtered = useMemo(() => {
+        let out = [...items];
+        const q = searchTerm.trim().toLowerCase();
+        if (q) {
+            out = out.filter((p) =>
+                [p.name, p.description, p.short_description]
+                    .filter(Boolean)
+                    .some((f) => f.toLowerCase().includes(q))
             );
         }
-
-        // Filter by category
         if (selectedCategory) {
-            filtered = filtered.filter(
-                (product) => product.category?.id === selectedCategory
-            );
+            out = out.filter((p) => p.category?.id === selectedCategory);
         }
-
-        // Sort products
         switch (sortBy) {
             case "name":
-                filtered.sort((a, b) => a.name.localeCompare(b.name));
+                out.sort((a, b) => a.name.localeCompare(b.name));
                 break;
             case "price_low":
-                filtered.sort(
-                    (a, b) =>
-                        (a.price || a.price_range_min || 0) -
-                        (b.price || b.price_range_min || 0)
-                );
+                out.sort((a, b) => priceOf(a) - priceOf(b));
                 break;
             case "price_high":
-                filtered.sort(
-                    (a, b) =>
-                        (b.price || b.price_range_max || 0) -
-                        (a.price || a.price_range_max || 0)
-                );
+                out.sort((a, b) => priceOf(b, true) - priceOf(a, true));
                 break;
             case "popular":
-                filtered.sort(
-                    (a, b) => (b.view_count || 0) - (a.view_count || 0)
-                );
+                out.sort((a, b) => (b.view_count || 0) - (a.view_count || 0));
                 break;
             case "newest":
-                filtered.sort(
+                out.sort(
                     (a, b) => new Date(b.created_at) - new Date(a.created_at)
                 );
                 break;
             case "oldest":
-                filtered.sort(
+                out.sort(
                     (a, b) => new Date(a.created_at) - new Date(b.created_at)
                 );
                 break;
             default:
-                // Featured first, then newest
-                filtered.sort((a, b) => {
-                    if (a.is_featured && !b.is_featured) return -1;
-                    if (!a.is_featured && b.is_featured) return 1;
+                out.sort((a, b) => {
+                    if (a.is_featured !== b.is_featured)
+                        return a.is_featured ? -1 : 1;
                     return new Date(b.created_at) - new Date(a.created_at);
                 });
         }
+        return out;
+    }, [items, searchTerm, selectedCategory, sortBy]);
 
-        setFilteredProducts(filtered);
-    }, [searchTerm, selectedCategory, sortBy, productData]);
-
-    // Sort options for products
-    const sortOptions = [
-        { value: "featured", label: "Featured" },
-        { value: "newest", label: "Newest" },
-        { value: "oldest", label: "Oldest" },
-        { value: "name", label: "Name A-Z" },
-        { value: "price_low", label: "Price: Low to High" },
-        { value: "price_high", label: "Price: High to Low" },
-        { value: "popular", label: "Most Popular" },
-    ];
-
-    const handleClearFilters = () => {
+    const clearFilters = () => {
+        setSearchInput("");
         setSearchTerm("");
         setSelectedCategory("");
         setSortBy("featured");
     };
 
-    // Sort filter component
-    const sortFilterComponent = (
-        <select
-            value={sortBy}
-            onChange={(e) => setSortBy(e.target.value)}
-            className="px-4 py-3 bg-white/10 backdrop-blur-md border border-white/20 rounded-lg text-white focus:outline-none focus:ring-2 focus:ring-white/50"
-        >
-            {sortOptions.map((option) => (
-                <option
-                    key={option.value}
-                    value={option.value}
-                    className="text-black"
-                >
-                    {option.label}
-                </option>
-            ))}
-        </select>
-    );
-
     return (
-        <MainLayout title="Products">
-            <Head title={`Products - ${village?.name}`} />
+        <MainLayout title="Market">
+            <Head title={`Market — ${village?.name || "Bayan"}`} />
 
-            {/* Media Background with blur for content sections */}
-            <MediaBackground
-                context="products"
-                village={village}
-                enableControls={true}
-                blur={true}
-                audioOnly={true}
-                controlsId="products-media-controls"
-                fallbackVideo="/video/videobackground.mp4"
-                fallbackAudio="/audio/sasakbacksong.mp3"
-            />
+            {/* Header band */}
+            <section className="border-b border-border bg-sand-deep pt-[72px]">
+                <Container className="py-14 md:py-20">
+                    <Reveal>
+                        <nav className="mb-6 flex items-center gap-2 text-sm text-muted">
+                            <Link href="/" className="hover:text-clay">
+                                {village?.name || "Bayan"}
+                            </Link>
+                            <span aria-hidden="true">/</span>
+                            <span className="text-ink">Market</span>
+                        </nav>
+                        <Eyebrow>From the makers</Eyebrow>
+                        <h1 className="mt-5 max-w-[16ch] font-display text-4xl font-semibold leading-[1.02] tracking-tight text-ink md:text-6xl">
+                            The village market
+                        </h1>
+                        <p className="mt-5 max-w-[58ch] text-base leading-relaxed text-muted md:text-lg">
+                            Handwoven cloth, kitchen staples, and craft from
+                            Bayan's small businesses — every listing tied to the
+                            maker behind it.
+                        </p>
+                    </Reveal>
 
-            {/* Enhanced Color Overlay */}
-            <motion.div
-                className="fixed inset-0 z-5 pointer-events-none"
-                style={{ background: colorOverlay }}
-            />
-
-            {/* Slideshow Background */}
-            <SlideshowBackground
-                images={slideshowImages}
-                interval={slideshowConfigs.products.interval}
-                transitionDuration={slideshowConfigs.products.transitionDuration}
-                placeholderConfig={slideshowConfigs.products.placeholderConfig}
-            />
-
-            {/* Hero Section */}
-            <section className="relative h-screen overflow-hidden z-10">
-                {/* Content overlay for readability */}
-                <div className="absolute inset-0 bg-black/40 z-5"></div>
-
-                {/* Hero Content */}
-                <div className="absolute inset-0 flex items-center justify-center text-center z-20 flex-col gap-4">
-                    <div className="max-w-4xl px-6">
-                        {/* Breadcrumb */}
-                        <motion.nav
-                            className="mb-8"
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8, delay: 0.2 }}
-                        >
-                            <div className="flex items-center justify-center space-x-2 text-white/70">
-                                <Link
-                                    href="/"
-                                    className="hover:text-white transition-colors"
-                                >
-                                    {village.name}
-                                </Link>
-                                <span>/</span>
-                                <span className="text-white">Products</span>
-                            </div>
-                        </motion.nav>
-
-                        <motion.h1
-                            initial={{ opacity: 0, y: 50 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 1, delay: 0.5 }}
-                            className="text-6xl md:text-8xl font-bold text-white mb-6"
-                        >
-                            Local Products
-                        </motion.h1>
-                        <motion.p
-                            initial={{ opacity: 0, y: 30 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 1, delay: 1 }}
-                            className="text-xl md:text-2xl text-gray-300 mb-8"
-                        >
-                            Discover authentic products from {village?.name}
-                        </motion.p>
-
+                    <div className="mt-10">
                         <FilterControls
-                            searchTerm={searchTerm}
-                            setSearchTerm={setSearchTerm}
+                            searchTerm={searchInput}
+                            setSearchTerm={setSearchInput}
                             selectedCategory={selectedCategory}
                             setSelectedCategory={setSelectedCategory}
-                            categories={categoryData}
-                            additionalFilters={[
-                                { component: sortFilterComponent },
-                            ]}
-                            searchPlaceholder="Search products..."
-                            className="max-w-4xl mx-auto relative z-25"
+                            categories={categories}
+                            sortBy={sortBy}
+                            setSortBy={setSortBy}
+                            sortOptions={SORT_OPTIONS}
+                            searchPlaceholder="Search the market…"
                         />
                     </div>
-
-                    {/* Scroll Indicator */}
-                    <motion.div
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1 }}
-                        transition={{ delay: 2, duration: 1 }}
-                        className="transform text-white z-30"
-                    >
-                        <motion.div
-                            animate={{ y: [0, 10, 0] }}
-                            transition={{ repeat: Infinity, duration: 2 }}
-                            className="flex flex-col items-center"
-                        >
-                            <span className="text-sm mb-2">
-                                Scroll to explore
-                            </span>
-                            <div className="w-6 h-10 border-2 border-white/50 rounded-full flex justify-center">
-                                <motion.div
-                                    animate={{ y: [0, 12, 0] }}
-                                    transition={{
-                                        repeat: Infinity,
-                                        duration: 2,
-                                    }}
-                                    className="w-1 h-3 bg-white/70 rounded-full mt-2"
-                                />
-                            </div>
-                        </motion.div>
-                    </motion.div>
-                </div>
+                </Container>
             </section>
 
-            {/* Products Grid Section */}
-            <section className="min-h-screen relative overflow-hidden py-20 z-10">
-                <div className="container mx-auto px-6">
-                    <SectionHeader
-                        title="Product"
-                        count={filteredProducts.length}
-                        gradientColor="from-yellow-400 to-orange-500"
-                    />
-
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                        {filteredProducts.map((product, index) => (
-                            <ProductCard
-                                key={product.id}
-                                product={product}
-                                index={index}
-                                village={village}
-                            />
-                        ))}
+            {/* Results */}
+            <section className="py-14 md:py-20">
+                <Container>
+                    <div className="mb-8 flex items-center justify-between">
+                        <p className="text-sm text-muted">
+                            {pending
+                                ? "Searching…"
+                                : `${filtered.length} ${
+                                      filtered.length === 1
+                                          ? "product"
+                                          : "products"
+                                  }`}
+                        </p>
                     </div>
 
-                    {filteredProducts.length === 0 && (
-                        <motion.div
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            className="text-center py-20"
-                        >
-                            <div className="text-6xl mb-4">🛍️</div>
-                            <h3 className="text-2xl font-semibold text-white mb-2">
-                                No Products Found
-                            </h3>
-                            <p className="text-gray-400">
-                                Try adjusting your search or filters
+                    {malformed ? (
+                        <div className="rounded-2xl border border-error/25 bg-error-tint/40 p-8 text-center">
+                            <h2 className="font-display text-xl text-ink">
+                                We couldn't load the market
+                            </h2>
+                            <p className="mx-auto mt-2 max-w-[42ch] text-sm text-muted">
+                                Something went wrong fetching products. Please
+                                refresh the page, or head back home and try
+                                again.
                             </p>
-                        </motion.div>
+                            <Button
+                                href="/"
+                                variant="outline"
+                                className="mt-5"
+                            >
+                                Back to home
+                            </Button>
+                        </div>
+                    ) : pending ? (
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                            {Array.from({ length: 8 }).map((_, i) => (
+                                <ProductCardSkeleton key={i} />
+                            ))}
+                        </div>
+                    ) : filtered.length > 0 ? (
+                        <>
+                            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                                {filtered.map((product, i) => (
+                                    <ProductCard
+                                        key={product.id}
+                                        product={product}
+                                        index={i}
+                                    />
+                                ))}
+                            </div>
+                            <Pagination paginationData={products} />
+                        </>
+                    ) : (
+                        <div className="mx-auto max-w-md rounded-2xl border border-border bg-surface p-10 text-center">
+                            <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-clay-tint text-clay">
+                                <Basket size={26} weight="regular" />
+                            </span>
+                            <h2 className="mt-5 font-display text-xl text-ink">
+                                Nothing matches that search
+                            </h2>
+                            <p className="mt-2 text-sm leading-relaxed text-muted">
+                                {searchTerm || selectedCategory
+                                    ? "Try a different keyword or clear the filters to see the whole market."
+                                    : "There aren't any products listed here just yet — check back soon."}
+                            </p>
+                            {(searchTerm || selectedCategory) && (
+                                <Button
+                                    onClick={clearFilters}
+                                    variant="outline"
+                                    className="mt-6"
+                                >
+                                    Clear filters
+                                </Button>
+                            )}
+                        </div>
                     )}
-
-                    {/* Pagination */}
-                    {products?.last_page > 1 && (
-                        <Pagination
-                            paginationData={products}
-                            theme="products"
-                        />
-                    )}
-                </div>
+                </Container>
             </section>
         </MainLayout>
     );

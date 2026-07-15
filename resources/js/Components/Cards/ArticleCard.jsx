@@ -1,28 +1,24 @@
 // resources/js/Components/Cards/ArticleCard.jsx
+// Sasak Heritage Editorial story card. See DESIGN.md.
+import { MapPin, ArrowRight } from "@phosphor-icons/react";
 import BaseCard from "./BaseCard";
 import ImageCard from "./ImageCard";
+import Badge from "@/Components/ui/Badge";
 
-const ArticleCard = ({ article, index, village }) => {
-    const getReadingTime = () => {
-        const content = article.content?.replace(/<[^>]*>/g, "") || "";
-        return Math.ceil(content.split(" ").length / 200) || 5;
-    };
+const ArticleCard = ({ article, index }) => {
+    const plain = article.content?.replace(/<[^>]*>/g, "") || "";
+    const readingTime = Math.max(1, Math.ceil(plain.split(/\s+/).length / 200));
+    const date = article.published_at || article.created_at;
 
-    const badges = [
-        {
-            content: `${getReadingTime()} min read`,
-            className:
-                "bg-black/50 backdrop-blur-sm text-white px-3 py-1 rounded-full text-sm",
-            position: "top-4 right-4",
-        },
-    ];
-
-    if (article.place) {
+    const badges = [];
+    if (article.place?.name) {
         badges.push({
-            content: `📍 ${article.place.name}`,
-            className:
-                "bg-blue-500/20 text-blue-300 border border-blue-500/30 px-2.5 py-0.5 rounded-full text-xs font-medium",
-            position: "top-4 left-4",
+            node: (
+                <Badge tone="indigo" icon={MapPin}>
+                    {article.place.name}
+                </Badge>
+            ),
+            position: "left-3 top-3",
         });
     }
 
@@ -31,36 +27,38 @@ const ArticleCard = ({ article, index, village }) => {
             <ImageCard
                 imageUrl={article.cover_image_url}
                 title={article.title}
+                seed={article.slug || article.id || article.title}
                 badges={badges}
-                placeholderIcon="📰"
-                placeholderGradient="from-slate-500 to-gray-600"
-                aspectRatio="h-48"
+                aspectRatio="aspect-[16/10]"
             />
 
-            <div className="p-6">
-                <h3 className="text-xl font-bold text-white mb-3 group-hover:text-blue-300 transition-colors duration-300 line-clamp-1">
+            <div className="flex flex-1 flex-col p-5">
+                <div className="mb-2 flex items-center gap-2 text-xs text-muted">
+                    <time dateTime={date}>
+                        {date
+                            ? new Date(date).toLocaleDateString("id-ID", {
+                                  year: "numeric",
+                                  month: "long",
+                                  day: "numeric",
+                              })
+                            : ""}
+                    </time>
+                    <span aria-hidden="true">·</span>
+                    <span>{readingTime} min read</span>
+                </div>
+
+                <h3 className="font-display text-xl leading-snug tracking-tight text-ink transition-colors group-hover:text-clay-deep">
                     {article.title}
                 </h3>
 
-                <p className="text-white/70 text-sm mb-4 leading-relaxed line-clamp-3">
-                    {article.content?.replace(/<[^>]*>/g, "")}
+                <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">
+                    {plain}
                 </p>
 
-                <div className="flex items-center justify-between text-sm text-gray-400">
-                    <time dateTime={article.created_at}>
-                        {new Date(article.created_at).toLocaleDateString(
-                            "en-US",
-                            {
-                                year: "numeric",
-                                month: "long",
-                                day: "numeric",
-                            }
-                        )}
-                    </time>
-                    <span className="group-hover:text-blue-300 transition-colors duration-300">
-                        Read more →
-                    </span>
-                </div>
+                <span className="mt-auto flex items-center gap-1 pt-5 text-sm font-medium text-clay transition-transform group-hover:translate-x-0.5">
+                    Read the story
+                    <ArrowRight size={15} weight="bold" />
+                </span>
             </div>
         </BaseCard>
     );

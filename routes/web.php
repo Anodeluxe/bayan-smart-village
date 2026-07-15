@@ -97,7 +97,7 @@ if (app()->environment('local')) {
             }
             // Set village in request attributes like the middleware does
             request()->attributes->set('village', $village);
-            return app(\App\Http\Controllers\VillagePageController::class)->home();
+            return app(\App\Http\Controllers\VillagePageController::class)->home(request());
         })->name('dev.home');
     });
 }

@@ -1,143 +1,110 @@
 // resources/js/Components/Cards/ProductCard.jsx
-
+// Sasak Heritage Editorial product card. See DESIGN.md.
+import { Storefront, Star, ArrowRight } from "@phosphor-icons/react";
 import BaseCard from "./BaseCard";
 import ImageCard from "./ImageCard";
+import Badge, { AvailabilityBadge } from "@/Components/ui/Badge";
 
-const ProductCard = ({ product, index, village }) => {
-    const getDisplayPrice = () => {
-        if (product.price) {
-            return `Rp ${new Intl.NumberFormat("id-ID").format(product.price)}`;
-        }
-        if (product.price_range_min && product.price_range_max) {
-            return `Rp ${new Intl.NumberFormat("id-ID").format(
-                product.price_range_min
-            )} - ${new Intl.NumberFormat("id-ID").format(
+const formatRp = (n) => new Intl.NumberFormat("id-ID").format(n);
+
+const ProductCard = ({ product, index }) => {
+    const displayPrice = () => {
+        if (product.price) return `Rp${formatRp(product.price)}`;
+        if (product.price_range_min && product.price_range_max)
+            return `Rp${formatRp(product.price_range_min)}–${formatRp(
                 product.price_range_max
             )}`;
-        }
-        if (product.price_range_min) {
-            return `From Rp ${new Intl.NumberFormat("id-ID").format(
-                product.price_range_min
-            )}`;
-        }
-        return "Contact for price";
+        if (product.price_range_min)
+            return `From Rp${formatRp(product.price_range_min)}`;
+        return "Price on request";
     };
 
-    const getAvailabilityColor = () => {
-        switch (product.availability) {
-            case "available":
-                return "bg-green-500";
-            case "out_of_stock":
-                return "bg-red-500";
-            case "seasonal":
-                return "bg-yellow-500";
-            case "on_demand":
-                return "bg-blue-500";
-            default:
-                return "bg-gray-500";
-        }
-    };
-
-    const badges = [
-        {
-            content: product.availability?.replaceAll("_", " ").toUpperCase(),
-            className: `px-2 py-1 rounded-full text-xs font-medium text-white ${getAvailabilityColor()}`,
-            position: "top-4 left-4",
-        },
-    ];
-
+    const badges = [];
+    if (product.availability) {
+        badges.push({
+            node: <AvailabilityBadge availability={product.availability} />,
+            position: "left-3 top-3",
+        });
+    }
     if (product.is_featured) {
         badges.push({
-            content: "⭐ Featured",
-            className:
-                "bg-yellow-500 text-white px-2 py-1 rounded-full text-xs font-medium",
-            position: "top-4 right-4",
+            node: (
+                <Badge tone="clay" icon={Star}>
+                    Featured
+                </Badge>
+            ),
+            position: "right-3 top-3",
         });
     }
 
-    if (product.view_count) {
-        badges.push({
-            content: `👁️ ${product.view_count}`,
-            className:
-                "bg-black/50 backdrop-blur-sm text-white px-2 py-1 rounded-full text-xs",
-            position: "bottom-4 right-4",
-        });
-    }
+    const description =
+        product.short_description ||
+        product.description?.replace(/<[^>]*>/g, "");
 
     return (
         <BaseCard href={`/products/${product.slug}`} index={index}>
             <ImageCard
                 imageUrl={product.primary_image_url}
                 title={product.name}
+                seed={product.slug || product.id || product.name}
                 badges={badges}
-                placeholderIcon="📦"
-                placeholderGradient="from-green-500 to-emerald-600"
-                aspectRatio="h-56"
+                aspectRatio="aspect-[4/3]"
             />
 
-            <div className="p-6">
-                <div className="flex items-center justify-between mb-2">
-                    {product.category && (
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-500/20 text-green-300 border border-green-500/30">
+            <div className="flex flex-1 flex-col p-5">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                    {product.category?.name && (
+                        <span className="text-xs font-semibold uppercase tracking-[0.14em] text-clay">
                             {product.category.name}
                         </span>
                     )}
-                    {product.sme && (
-                        <span className="text-xs text-gray-400">
-                            🏪 {product.sme.name}
+                    {product.sme?.name && (
+                        <span className="flex items-center gap-1 truncate text-xs text-muted">
+                            <Storefront size={13} />
+                            {product.sme.name}
                         </span>
                     )}
                 </div>
 
-                <h3 className="text-xl font-bold text-white mb-2 group-hover:text-green-300 transition-colors duration-300 line-clamp-1">
+                <h3 className="font-display text-xl leading-snug tracking-tight text-ink transition-colors group-hover:text-clay-deep">
                     {product.name}
                 </h3>
 
-                <p className="text-gray-300 mb-4 leading-relaxed text-sm line-clamp-3">
-                    {product.short_description ||
-                        product.description?.replace(/<[^>]*>/g, "")}
-                </p>
+                {description && (
+                    <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">
+                        {description}
+                    </p>
+                )}
 
-                <div className="flex items-center justify-between">
-                    <div className="text-green-300 font-bold text-lg">
-                        {getDisplayPrice()}
+                {product.tags?.length > 0 && (
+                    <div className="mt-3 flex flex-wrap gap-1.5">
+                        {product.tags.slice(0, 3).map((tag) => (
+                            <span
+                                key={tag.id}
+                                className="rounded-full bg-sand px-2.5 py-0.5 text-xs text-ink-soft"
+                            >
+                                {tag.name}
+                            </span>
+                        ))}
+                    </div>
+                )}
+
+                <div className="mt-auto flex items-end justify-between pt-5">
+                    <div>
+                        <span className="font-display text-lg font-semibold text-ink">
+                            {displayPrice()}
+                        </span>
                         {product.price_unit && (
-                            <span className="text-xs text-gray-400 ml-1">
+                            <span className="ml-1 text-xs text-muted">
                                 /{product.price_unit}
                             </span>
                         )}
                     </div>
-                    <span className="group-hover:text-green-300 transition-colors duration-300 text-sm text-white">
-                        View Details →
+                    <span className="flex items-center gap-1 text-sm font-medium text-clay transition-transform group-hover:translate-x-0.5">
+                        View
+                        <ArrowRight size={15} weight="bold" />
                     </span>
                 </div>
-
-                {/* E-commerce links count */}
-                {product.ecommerce_links_count > 0 && (
-                    <div className="mt-3 text-xs text-gray-400">
-                        🛒 Available on {product.ecommerce_links_count} platform
-                        {product.ecommerce_links_count !== 1 ? "s" : ""}
-                    </div>
-                )}
-
-                {/* Tags */}
-                {product.tags && product.tags.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-1">
-                        {product.tags.slice(0, 3).map((tag) => (
-                            <span
-                                key={tag.id}
-                                className="inline-block px-2 py-1 bg-white/10 text-gray-300 text-xs rounded"
-                            >
-                                #{tag.name}
-                            </span>
-                        ))}
-                        {product.tags.length > 3 && (
-                            <span className="inline-block px-2 py-1 bg-white/10 text-gray-300 text-xs rounded">
-                                +{product.tags.length - 3}
-                            </span>
-                        )}
-                    </div>
-                )}
             </div>
         </BaseCard>
     );

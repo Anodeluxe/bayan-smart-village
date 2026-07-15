@@ -1,51 +1,39 @@
 // resources/js/Components/Cards/ImageCard.jsx
+// Media wrapper for cards. Light editorial: deterministic picsum fallback (never
+// an emoji/broken tile), gentle warm hover scale. Badges are positioned nodes.
+import { imageOr } from "@/lib/image";
+
 const ImageCard = ({
     imageUrl,
     title,
-    subtitle,
+    seed = "bayan",
     badges = [],
+    aspectRatio = "aspect-[4/3]",
     overlayContent,
-    aspectRatio = "aspect-video",
-    placeholderIcon = "📷",
-    placeholderGradient = "from-blue-500 to-purple-600",
 }) => {
     return (
-        <div className={`relative ${aspectRatio} overflow-hidden`}>
-            {imageUrl ? (
-                <img
-                    src={imageUrl}
-                    alt={title}
-                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-1000 ease-in-out"
-                />
-            ) : (
-                <div
-                    className={`w-full h-full bg-gradient-to-br ${placeholderGradient} flex items-center justify-center`}
-                >
-                    <span className="text-4xl text-white">
-                        {placeholderIcon}
-                    </span>
-                </div>
-            )}
+        <div className={`relative ${aspectRatio} overflow-hidden bg-sand-deep`}>
+            <img
+                src={imageOr(imageUrl, seed, 800, 600)}
+                alt={title || ""}
+                loading="lazy"
+                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+            />
 
-            {/* Overlay */}
-            <div className="absolute inset-0 bg-black/20 group-hover:bg-black/30 transition-all duration-500 ease-in-out" />
+            {/* Subtle warm wash on hover for legibility of overlay nodes */}
+            <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink/20 via-transparent to-transparent opacity-0 transition-opacity duration-500 group-hover:opacity-100" />
 
-            {/* Badges */}
-            {badges.map((badge, index) => (
+            {badges.map((badge, i) => (
                 <div
-                    key={index}
-                    className={`absolute ${badge.position || "top-4 left-4"} ${
-                        badge.className ||
-                        "bg-green-500 text-white px-2 py-1 rounded-full text-xs font-medium"
-                    }`}
+                    key={i}
+                    className={`absolute ${badge.position || "left-3 top-3"}`}
                 >
-                    {badge.content}
+                    {badge.node}
                 </div>
             ))}
 
-            {/* Overlay Content */}
             {overlayContent && (
-                <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black/80 to-transparent p-4">
+                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent p-4">
                     {overlayContent}
                 </div>
             )}
