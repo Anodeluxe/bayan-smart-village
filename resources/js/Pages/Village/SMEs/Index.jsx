@@ -1,375 +1,227 @@
 // resources/js/Pages/Village/SMEs/Index.jsx
-import React, { useState } from "react";
+// "UMKM" subpage — implements the Figma file's UMKM page (node 2045:115)
+// and reuses the standalone Navbar component (node 2081:401). See
+// Pages/Village/Home.jsx for the sibling landing page this shares its
+// visual system with.
+//
+// The "Baju Adat Kami / Jelajahi Bayan" section has no backing data model
+// (no Article/Place maps to "traditional clothing catalog") — it renders
+// the one real content item from the Figma file (accurate information
+// about Sasak "Londong Abang" cloth) as static content, not fabricated
+// placeholder copy.
 import { Head, Link } from "@inertiajs/react";
-import { motion, useScroll, useTransform } from "framer-motion";
-import { useInView } from "react-intersection-observer";
-import MainLayout from "@/Layouts/MainLayout";
-import MediaBackground from "@/Components/MediaBackground";
-import SlideshowBackground from "@/Components/SlideshowBackground";
-import { useSlideshowData, slideshowConfigs } from "@/hooks/useSlideshowData";
-import { BaseCard } from "@/Components/Cards/Index";
+import { motion, useReducedMotion } from "framer-motion";
+import { CaretLeft, CaretRight } from "@phosphor-icons/react";
+import Navbar from "@/Components/Landing/Navbar";
+import Footer from "@/Components/Landing/Footer";
+import SwashHeading from "@/Components/Landing/SwashHeading";
+import GoldBlur from "@/Components/Landing/GoldBlur";
+import Pagination from "@/Components/Pagination";
+import { springHero } from "@/Components/ui/motion";
+import HERO_IMG from "@/assets/landing/hero-umkm.jpg";
+import TOKO_IMG from "@/assets/landing/toko.jpg";
+import ADAT_IMG_1 from "@/assets/landing/adat-1.jpg";
+import ADAT_IMG_2 from "@/assets/landing/adat-2.jpg";
 
-export default function SMEsIndex({ village, smes }) {
-    const [selectedType, setSelectedType] = useState("all");
-    const { scrollY } = useScroll();
-
-    // Extract SMEs data from pagination object
-    const smesData = smes?.data || smes || [];
-
-    // Filter SMEs based on selected type
-    const filteredSMEs = smesData.filter((sme) => {
-        if (selectedType === "all") return true;
-        return sme.type === selectedType;
-    });
-
-    // Prepare slideshow data using the custom hook
-    const slideshowImages = useSlideshowData(smesData, slideshowConfigs.smes);
-
-    // Color overlay for SMEs sections - multiple scroll points for footer visibility
-    const colorOverlay = useTransform(
-        scrollY,
-        [0, 800, 1600, 2400],
-        [
-            "linear-gradient(to bottom, rgba(0,0,0,0.4), rgba(0,0,0,0.5))", // Hero - darker for better card visibility
-            "linear-gradient(to bottom, rgba(251,146,60,0.7), rgba(249,115,22,0.8))", // SMEs Grid - orange, darker for better card visibility
-            "linear-gradient(to bottom, rgba(249,115,22,0.6), rgba(15,23,42,0.7))", // Mid transition
-            "linear-gradient(to bottom, rgba(15,23,42,0.4), rgba(0,0,0,0.6))", // End fade to black for footer
-        ]
-    );
-
-    // Content reveal
-    const [contentRef, contentInView] = useInView({
-        threshold: 0.3,
-        triggerOnce: true,
-    });
+/* ---------------------------------- Hero ------------------------------------ */
+const Hero = () => {
+    const reduce = useReducedMotion();
 
     return (
-        <MainLayout
-            title={`Businesses - ${village.name}`}
-            description={`Discover local businesses and services in ${village.name}`}
-        >
-            <Head title={`Businesses - ${village.name}`} />
+        <section className="relative flex min-h-[100dvh] items-center overflow-hidden">
+            <div className="absolute inset-0">
+                <img src={HERO_IMG} alt="UMKM" className="h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/25" />
+            </div>
 
-            {/* Media Background with blur for content sections */}
-            <MediaBackground
-                context="smes"
-                village={village}
-                enableControls={true}
-                blur={true}
-                audioOnly={true}
-                controlsId="smes-media-controls"
-                fallbackVideo="/video/videobackground.mp4"
-                fallbackAudio="/audio/sasakbacksong.mp3"
-            />
+            <div className="relative z-10 mx-auto flex w-full max-w-[1320px] flex-col items-center px-5 pt-[76px] text-center md:px-10">
+                <motion.div
+                    initial={reduce ? false : { opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={springHero}
+                >
+                    <SwashHeading
+                        as="h1"
+                        className="text-[56px] leading-[0.95] tracking-tight text-white sm:text-[80px] lg:text-[104px]"
+                    >
+                        UMKM
+                    </SwashHeading>
+                </motion.div>
+                <motion.p
+                    initial={reduce ? false : { opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ ...springHero, delay: 0.1 }}
+                    className="mt-6 max-w-[62ch] font-sans text-lg leading-relaxed text-white/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.45)] md:text-xl"
+                >
+                    Usaha dan kriya warga, dari kain tenun turun-temurun hingga hasil bumi Lombok Utara.
+                </motion.p>
+            </div>
+        </section>
+    );
+};
 
-            {/* Enhanced Color Overlay */}
-            <motion.div
-                className="fixed inset-0 z-5 pointer-events-none"
-                style={{ background: colorOverlay }}
-            />
-
-            {/* Slideshow Background */}
-            <SlideshowBackground
-                images={slideshowImages}
-                interval={slideshowConfigs.smes.interval}
-                transitionDuration={slideshowConfigs.smes.transitionDuration}
-                placeholderConfig={slideshowConfigs.smes.placeholderConfig}
-            />
-
-            {/* Hero Section */}
-            <section className="relative h-screen overflow-hidden z-10">
-                {/* Content overlay for readability */}
-                <div className="absolute inset-0 bg-black/40 z-5"></div>
-
-                {/* Hero Content */}
-                <div className="absolute inset-0 flex items-center justify-center text-center z-20 flex-col gap-4">
-                    <div className="max-w-4xl px-6">
-                        {/* Breadcrumb */}
-                        <motion.nav
-                            className="mb-8"
-                            initial={{ opacity: 0, y: 20 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8, delay: 0.2 }}
-                        >
-                            <div className="flex items-center justify-center space-x-2 text-white/70">
-                                <Link
-                                    href="/"
-                                    className="hover:text-white transition-colors"
-                                >
-                                    {village.name}
-                                </Link>
-                                <span>/</span>
-                                <span className="text-white">Businesses</span>
-                            </div>
-                        </motion.nav>
-
-                        {/* Title */}
-                        <motion.h1
-                            className="text-4xl md:text-6xl lg:text-7xl font-bold mb-6 text-white"
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 1, delay: 0.5 }}
-                        >
-                            Local Businesses
-                        </motion.h1>
-
-                        {/* Subtitle */}
-                        <motion.p
-                            className="text-lg md:text-xl text-white/90 max-w-3xl mx-auto leading-relaxed mb-12"
-                            initial={{ opacity: 0, y: 30 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8, delay: 0.9 }}
-                        >
-                            Discover the vibrant business community in{" "}
-                            {village.name}. From traditional services to modern
-                            enterprises, explore what our local entrepreneurs
-                            have to offer.
-                        </motion.p>
-
-                        {/* Stats */}
-                        <motion.div
-                            className="flex flex-wrap items-center justify-center gap-4 mb-12"
-                            initial={{ opacity: 0, y: 30 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ duration: 0.8, delay: 1.1 }}
-                        >
-                            <span className="px-6 py-3 bg-white/20 backdrop-blur-sm rounded-full text-white font-semibold">
-                                🏢 {smesData.length}{" "}
-                                {smesData.length === 1
-                                    ? "Business"
-                                    : "Businesses"}
-                            </span>
-                            <span className="px-6 py-3 bg-white/20 backdrop-blur-sm rounded-full text-white font-semibold">
-                                🏪{" "}
-                                {
-                                    smesData.filter(
-                                        (sme) => sme.type === "product"
-                                    ).length
-                                }{" "}
-                                Product Businesses
-                            </span>
-                            <span className="px-6 py-3 bg-white/20 backdrop-blur-sm rounded-full text-white font-semibold">
-                                🛠️{" "}
-                                {
-                                    smesData.filter(
-                                        (sme) => sme.type === "service"
-                                    ).length
-                                }{" "}
-                                Service Businesses
-                            </span>
-                        </motion.div>
-
-                        {/* Explore Button */}
-                        <motion.button
-                            initial={{ opacity: 0, scale: 0.8 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ duration: 0.8, delay: 1.3 }}
-                            onClick={() => {
-                                document
-                                    .getElementById("businesses")
-                                    .scrollIntoView({ behavior: "smooth" });
-                            }}
-                            className="group inline-flex items-center px-8 py-4 bg-white/10 backdrop-blur-md text-white rounded-full hover:bg-white/20 transition-all duration-300 border border-white/30"
-                        >
-                            Explore Businesses
-                            <svg
-                                className="w-5 h-5 ml-2 group-hover:translate-y-1 transition-transform duration-300"
-                                fill="none"
-                                stroke="currentColor"
-                                viewBox="0 0 24 24"
-                            >
-                                <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={2}
-                                    d="M19 14l-7 7m0 0l-7-7m7 7V3"
-                                />
-                            </svg>
-                        </motion.button>
-                    </div>
+/* ------------------------------ Katalog Lokal -------------------------------- */
+const Katalog = ({ smes, paginationData }) => {
+    if (!smes.length) {
+        return (
+            <section className="relative overflow-hidden bg-white py-20 md:py-28">
+                <div className="mx-auto w-full max-w-[1320px] px-5 md:px-10">
+                    <SwashHeading className="text-center text-[42px] sm:text-[64px] lg:text-[78px]" style={{ color: "#363636" }}>
+                        Katalog Lokal Kami
+                    </SwashHeading>
+                    <p className="mt-8 text-center font-publica text-neutral-500">
+                        Belum ada usaha warga yang terdaftar.
+                    </p>
                 </div>
             </section>
+        );
+    }
 
-            {/* Businesses Section */}
-            <section id="businesses" className="min-h-screen relative overflow-hidden py-20 z-10">
-                    <div className="container mx-auto px-6">
-                        <motion.div
-                            ref={contentRef}
-                            initial={{ opacity: 0, y: 50 }}
-                            animate={contentInView ? { opacity: 1, y: 0 } : {}}
-                            transition={{ duration: 1 }}
-                            className="max-w-7xl mx-auto"
+    return (
+        <section className="relative overflow-hidden bg-white py-20 md:py-28">
+            <GoldBlur className="-left-40 top-0 h-[550px] w-[550px]" />
+            <GoldBlur className="-right-40 bottom-0 h-[550px] w-[550px]" />
+            <div className="relative mx-auto w-full max-w-[1320px] px-5 md:px-10">
+                <SwashHeading
+                    className="text-center text-[42px] sm:text-[64px] lg:text-[78px]" style={{ color: "#363636" }}
+                >
+                    Katalog Lokal Kami
+                </SwashHeading>
+
+                <div className="mt-14 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+                    {smes.map((sme) => (
+                        <Link
+                            key={sme.id}
+                            href={`/smes/${sme.slug}`}
+                            className="group block overflow-hidden rounded-[10px] bg-white shadow-[1px_1px_5px_rgba(0,0,0,0.25)] transition-shadow hover:shadow-[2px_2px_10px_rgba(0,0,0,0.25)]"
                         >
-                            {/* Filter Tabs */}
-                            <div className="flex justify-center mb-12">
-                                <div className="flex bg-gray-100 rounded-full p-1">
-                                    {[
-                                        {
-                                            key: "all",
-                                            label: "All Businesses",
-                                            icon: "🏢",
-                                        },
-                                        {
-                                            key: "product",
-                                            label: "Products",
-                                            icon: "🏪",
-                                        },
-                                        {
-                                            key: "service",
-                                            label: "Services",
-                                            icon: "🛠️",
-                                        },
-                                    ].map((filter) => (
-                                        <button
-                                            key={filter.key}
-                                            onClick={() =>
-                                                setSelectedType(filter.key)
-                                            }
-                                            className={`px-6 py-3 rounded-full font-medium transition-all duration-300 ${
-                                                selectedType === filter.key
-                                                    ? "bg-blue-600 text-white shadow-lg"
-                                                    : "text-gray-600 hover:text-gray-900 hover:bg-gray-200"
-                                            }`}
-                                        >
-                                            <span className="mr-2">
-                                                {filter.icon}
-                                            </span>
-                                            {filter.label}
-                                        </button>
-                                    ))}
-                                </div>
+                            <div className="relative aspect-[4/3] overflow-hidden bg-sand-deep">
+                                <img
+                                    src={TOKO_IMG}
+                                    alt={sme.name}
+                                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                                />
+                                <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-white" />
                             </div>
-
-                            {/* SMEs Grid */}
-                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-8">
-                                {filteredSMEs.map((sme, index) => (
-                                    <motion.div
-                                        key={sme.id}
-                                        initial={{ opacity: 0, y: 50 }}
-                                        animate={
-                                            contentInView
-                                                ? { opacity: 1, y: 0 }
-                                                : {}
-                                        }
-                                        transition={{
-                                            duration: 0.6,
-                                            delay: index * 0.1,
-                                        }}
-                                        viewport={{ once: true }}
-                                    >
-                                        <Link href={`/smes/${sme.slug}`}>
-                                            <BaseCard
-                                                className="bg-black/20 backdrop-blur-sm rounded-xl overflow-hidden shadow-lg hover:shadow-xl transition-all duration-300 border border-white/20"
-                                                hoverEffects={true}
-                                            >
-                                                <div className="relative h-48 overflow-hidden">
-                                                    {sme.logo_url ? (
-                                                        <img
-                                                            src={sme.logo_url}
-                                                            alt={sme.name}
-                                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
-                                                        />
-                                                    ) : (
-                                                        <div className="w-full h-full bg-gradient-to-br from-blue-500 to-purple-600 flex items-center justify-center">
-                                                            <span className="text-4xl text-white">
-                                                                {sme.type ===
-                                                                "product"
-                                                                    ? "🏪"
-                                                                    : "🛠️"}
-                                                            </span>
-                                                        </div>
-                                                    )}
-                                                    <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
-
-                                                    {/* Type Badge */}
-                                                    <div className="absolute top-3 right-3">
-                                                        <span
-                                                            className={`px-2 py-1 rounded-full text-xs font-medium ${
-                                                                sme.type ===
-                                                                "product"
-                                                                    ? "bg-orange-500/20 text-orange-300 border border-orange-500/30"
-                                                                    : "bg-amber-500/20 text-amber-300 border border-amber-500/30"
-                                                            }`}
-                                                        >
-                                                            {sme.type ===
-                                                            "product"
-                                                                ? "Products"
-                                                                : "Services"}
-                                                        </span>
-                                                    </div>
-                                                </div>
-
-                                                <div className="p-6">
-                                                    <h3 className="text-xl font-bold text-white mb-2 group-hover:text-orange-300 transition-colors line-clamp-1">
-                                                        {sme.name}
-                                                    </h3>
-
-                                                    <p className="text-gray-300 text-sm mb-4 line-clamp-3 leading-relaxed h-[68px] overflow-hidden">
-                                                        {sme.description}
-                                                    </p>
-
-                                                    <div className="flex items-center justify-between">
-                                                        {sme.contact_phone && (
-                                                            <div className="flex items-center text-sm text-gray-400">
-                                                                <span className="mr-1">
-                                                                    📞
-                                                                </span>
-                                                                <span className="truncate">
-                                                                    {
-                                                                        sme.contact_phone
-                                                                    }
-                                                                </span>
-                                                            </div>
-                                                        )}
-
-                                                        {sme.offers &&
-                                                            sme.offers.length >
-                                                                0 && (
-                                                                <span className="inline-block px-3 py-1 bg-white/10 text-gray-300 rounded-full text-xs font-medium">
-                                                                    {
-                                                                        sme
-                                                                            .offers
-                                                                            .length
-                                                                    }{" "}
-                                                                    {sme.type ===
-                                                                    "product"
-                                                                        ? "Products"
-                                                                        : "Services"}
-                                                                </span>
-                                                            )}
-                                                    </div>
-                                                </div>
-                                            </BaseCard>
-                                        </Link>
-                                    </motion.div>
-                                ))}
-                            </div>
-
-                            {/* Empty State */}
-                            {filteredSMEs.length === 0 && (
-                                <motion.div
-                                    initial={{ opacity: 0 }}
-                                    animate={{ opacity: 1 }}
-                                    className="text-center py-16"
-                                >
-                                    <div className="text-6xl mb-4">🏢</div>
-                                    <h3 className="text-2xl font-bold text-white mb-2">
-                                        No{" "}
-                                        {selectedType === "all"
-                                            ? ""
-                                            : selectedType}{" "}
-                                        businesses found
-                                    </h3>
-                                    <p className="text-gray-400">
-                                        {selectedType === "all"
-                                            ? `There are no businesses registered in ${village.name} yet.`
-                                            : `There are no ${selectedType} businesses in ${village.name} yet.`}
+                            <div className="p-5">
+                                <SwashHeading as="h3" className="text-2xl">
+                                    {sme.name}
+                                </SwashHeading>
+                                {sme.description && (
+                                    <p className="mt-2 line-clamp-3 font-publica text-[13px] leading-relaxed text-neutral-700">
+                                        {sme.description}
                                     </p>
-                                </motion.div>
-                            )}
-                        </motion.div>
-                    </div>
-                </section>
-        </MainLayout>
+                                )}
+                            </div>
+                        </Link>
+                    ))}
+                </div>
+
+                <Pagination paginationData={paginationData} />
+            </div>
+        </section>
     );
-}
+};
+
+/* --------------------------- Baju Adat Kami / Jelajahi ------------------------ */
+const BajuAdat = () => (
+    <section className="relative mx-4 my-4 overflow-hidden rounded-[3.75rem] bg-[#0d0d0d] py-20 md:mx-8 md:py-28">
+        <GoldBlur className="-left-32 top-1/4 h-[500px] w-[500px] opacity-70" />
+        <GoldBlur className="right-0 top-0 h-[450px] w-[450px] opacity-70" />
+
+        <div className="relative mx-auto w-full max-w-[1320px] px-5 md:px-10">
+            <p
+                className="bg-clip-text text-center font-beautique text-[42px] font-black tracking-tight text-transparent sm:text-[64px] lg:text-[78px]"
+                style={{
+                    backgroundImage:
+                        "linear-gradient(91deg, rgb(243,243,211) 6%, rgb(255,255,255) 30%, rgb(239,227,197) 52%, rgb(255,255,255) 83%)",
+                }}
+            >
+                <span className="font-okemo font-normal">B</span>aju{" "}
+                <span className="font-okemo font-normal">A</span>dat{" "}
+                <span className="font-okemo font-normal">K</span>ami
+            </p>
+
+            <div className="mt-16 grid grid-cols-1 items-center gap-14 lg:grid-cols-2 lg:gap-20">
+                <div className="relative mx-auto aspect-[4/5] w-full max-w-[380px]">
+                    <div className="absolute inset-0 -translate-x-6 rotate-[-6deg] overflow-hidden rounded-[1.3rem] opacity-60">
+                        <img src={ADAT_IMG_1} alt="" className="h-full w-full object-cover" />
+                    </div>
+                    <div className="absolute inset-0 translate-x-6 rotate-[6deg] overflow-hidden rounded-[1.3rem] opacity-60">
+                        <img src={ADAT_IMG_1} alt="" className="h-full w-full object-cover" />
+                    </div>
+                    <div className="absolute inset-0 overflow-hidden rounded-[1.6rem] shadow-[4px_4px_12px_rgba(0,0,0,0.4)]">
+                        <img src={ADAT_IMG_2} alt="Londong Abang" className="h-full w-full object-cover" />
+                    </div>
+
+                    <div className="absolute -bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-4">
+                        <button
+                            type="button"
+                            aria-label="Sebelumnya"
+                            aria-disabled="true"
+                            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                        >
+                            <CaretLeft size={18} weight="bold" />
+                        </button>
+                        <button
+                            type="button"
+                            aria-label="Berikutnya"
+                            aria-disabled="true"
+                            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+                        >
+                            <CaretRight size={18} weight="bold" />
+                        </button>
+                    </div>
+                </div>
+
+                <div>
+                    <SwashHeading as="h3" className="text-white text-[32px] sm:text-[42px]">
+                        Jelajahi Bayan
+                    </SwashHeading>
+                    <p className="mt-6 font-['Inter'] text-base leading-relaxed text-white/90 md:text-lg">
+                        Kain bermotif garis atau kotak-kotak dengan dominasi warna merah hati
+                        yang digunakan sebagai bawahan atau sarung. Londong Abang umumnya
+                        dikenakan oleh kaum laki-laki, khususnya dalam acara adat atau
+                        upacara tradisional, dengan fungsi utamanya adalah penutup bagian
+                        bawah tubuh, menyerupai sarung.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+);
+
+/* ----------------------------------- Page ------------------------------------ */
+const SMEsIndex = ({ village, smes }) => {
+    const smesData = smes?.data || [];
+
+    return (
+        <div data-village={village?.slug} className="min-h-[100dvh] bg-white text-black">
+            <Head title={`UMKM — ${village?.name || "Desa"}`}>
+                <meta
+                    name="description"
+                    content={`Katalog usaha dan UMKM warga ${village?.name || "desa"}.`}
+                />
+            </Head>
+
+            <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-black focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-white"
+            >
+                Langsung ke konten
+            </a>
+
+            <Navbar village={village} active="UMKM" />
+
+            <main id="main">
+                <Hero />
+                <Katalog smes={smesData} paginationData={smes} />
+                <BajuAdat />
+            </main>
+
+            <Footer village={village} socialLinks={[]} />
+        </div>
+    );
+};
+
+export default SMEsIndex;

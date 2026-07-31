@@ -25,27 +25,20 @@ import {
 import {
     List,
     X,
-    Phone,
-    EnvelopeSimple,
     MapPin,
-    ArrowUpRight,
     CaretLeft,
     CaretRight,
     Storefront,
-    InstagramLogo,
-    FacebookLogo,
-    YoutubeLogo,
-    TiktokLogo,
-    WhatsappLogo,
-    LinkedinLogo,
-    XLogo,
-    Globe,
 } from "@phosphor-icons/react";
 import Container from "@/Components/ui/Container";
 import Button from "@/Components/ui/Button";
 import Reveal, { RevealItem } from "@/Components/ui/Reveal";
 import Lightbox from "@/Components/ui/Lightbox";
 import { spring, springHero } from "@/Components/ui/motion";
+import SwashHeading from "@/Components/Landing/SwashHeading";
+import GoldBlur from "@/Components/Landing/GoldBlur";
+import Footer from "@/Components/Landing/Footer";
+import { NAV } from "@/Components/Landing/constants";
 import HERO_IMG from "@/assets/landing/hero.jpg";
 import ABOUT_IMG_1 from "@/assets/landing/about-1.jpg";
 import ABOUT_IMG_2 from "@/assets/landing/about-2.jpg";
@@ -67,31 +60,6 @@ const GALLERY_IMAGES = [
     { id: "g6", image_url: GALLERY_IMG_6, rotate: -5.42, flip: false, caption: "Pemandangan dari ketinggian" },
 ];
 
-/* ------------------------------- Nav model -------------------------------- */
-const NAV = [
-    { name: "Beranda", href: "/" },
-    { name: "Peta", href: "#wilayah" },
-    { name: "Pariwisata", href: "/places" },
-    { name: "UMKM", href: "#umkm" },
-    { name: "Galeri", href: "#galeri" },
-];
-
-const SOCIAL_ICONS = [
-    [/instagram/i, InstagramLogo],
-    [/facebook|fb\.com/i, FacebookLogo],
-    [/youtu/i, YoutubeLogo],
-    [/tiktok/i, TiktokLogo],
-    [/whatsapp|wa\.me/i, WhatsappLogo],
-    [/linkedin/i, LinkedinLogo],
-    [/twitter|x\.com/i, XLogo],
-];
-
-const socialIconFor = (link) => {
-    const hay = `${link.icon || ""} ${link.url || ""} ${link.label || ""}`;
-    const match = SOCIAL_ICONS.find(([re]) => re.test(hay));
-    return match ? match[1] : Globe;
-};
-
 const mapsUrl = (village) =>
     village?.latitude && village?.longitude
         ? `https://www.google.com/maps?q=${village.latitude},${village.longitude}`
@@ -102,35 +70,6 @@ const chunk = (arr, size) => {
     for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
     return out;
 };
-
-/* --------- Figma heading motif: first letter of each word in `okemo`, ---------
-   ------------------- rest in Beautique Display Black. -------------------- */
-const SwashHeading = ({ children, as: Tag = "h2", className = "" }) => {
-    const words = String(children).split(" ");
-    return (
-        <Tag className={`font-beautique font-black text-black ${className}`}>
-            {words.map((word, i) => (
-                <span key={i}>
-                    <span className="font-okemo font-normal">{word.charAt(0)}</span>
-                    <span>{word.slice(1)}</span>
-                    {i < words.length - 1 ? " " : ""}
-                </span>
-            ))}
-        </Tag>
-    );
-};
-
-/* --------------------------- Decorative gold blur --------------------------- */
-const GoldBlur = ({ className = "" }) => (
-    <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute -z-10 rounded-full blur-3xl ${className}`}
-        style={{
-            background:
-                "radial-gradient(circle, rgba(249,206,108,0.45) 0%, rgba(199,152,5,0) 70%)",
-        }}
-    />
-);
 
 /* --------------------------------- Header ---------------------------------- */
 const LandingHeader = ({ village }) => {
@@ -550,125 +489,6 @@ const GallerySection = ({ village, onOpen }) => {
     );
 };
 
-/* ---------------------------------- Footer ---------------------------------- */
-const LandingFooter = ({ village, socialLinks }) => {
-    const name = village?.name || "Desa";
-    const year = new Date().getFullYear();
-
-    return (
-        <footer id="footer" className="text-[#fff9f4]" style={{ backgroundColor: "#363231" }}>
-            <Container className="py-16 md:py-20">
-                <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
-                    <div className="md:col-span-5">
-                        <div className="flex items-center gap-3">
-                            <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-clay text-white">
-                                {village?.image_url ? (
-                                    <img src={village.image_url} alt="" className="h-full w-full object-cover" />
-                                ) : (
-                                    <span className="font-beautique font-black text-lg">{name.charAt(0)}</span>
-                                )}
-                            </span>
-                            <span className="font-beautique text-2xl font-black tracking-tight">{name}</span>
-                        </div>
-                        <p className="mt-5 max-w-[44ch] font-publica text-sm leading-relaxed text-[#fff9f4]/70">
-                            {village?.description ||
-                                "Sebuah desa Sasak tradisional di kaki Rinjani, menjaga kriya, tempat, dan cerita tetap hidup secara daring."}
-                        </p>
-                        <div className="mt-6 space-y-2 text-sm text-[#fff9f4]/80">
-                            {village?.phone_number && (
-                                <a href={`tel:${village.phone_number}`} className="flex items-center gap-2.5 transition-colors hover:text-white">
-                                    <Phone size={16} weight="fill" className="text-[#F9CE6C]" />
-                                    {village.phone_number}
-                                </a>
-                            )}
-                            {village?.email && (
-                                <a href={`mailto:${village.email}`} className="flex items-center gap-2.5 transition-colors hover:text-white">
-                                    <EnvelopeSimple size={16} weight="fill" className="text-[#F9CE6C]" />
-                                    {village.email}
-                                </a>
-                            )}
-                            {village?.address && (
-                                <p className="flex items-start gap-2.5 text-[#fff9f4]/70">
-                                    <MapPin size={16} weight="fill" className="mt-0.5 shrink-0 text-[#F9CE6C]" />
-                                    {village.address}
-                                </p>
-                            )}
-                        </div>
-                    </div>
-
-                    <nav className="md:col-span-3 md:col-start-8">
-                        <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#fff9f4]/50">
-                            Jelajahi
-                        </h2>
-                        <ul className="mt-5 space-y-3">
-                            {NAV.map((item) => (
-                                <li key={item.name}>
-                                    <a href={item.href} className="text-sm text-[#fff9f4]/80 transition-colors hover:text-[#F9CE6C]">
-                                        {item.name}
-                                    </a>
-                                </li>
-                            ))}
-                        </ul>
-                    </nav>
-
-                    <div className="md:col-span-3">
-                        {socialLinks?.length > 0 ? (
-                            <>
-                                <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#fff9f4]/50">
-                                    Media Sosial
-                                </h2>
-                                <ul className="mt-5 space-y-3">
-                                    {socialLinks.map((link) => {
-                                        const Icon = socialIconFor(link);
-                                        return (
-                                            <li key={link.id}>
-                                                <a
-                                                    href={link.url}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="flex items-center gap-2.5 text-sm text-[#fff9f4]/80 transition-colors hover:text-[#F9CE6C]"
-                                                >
-                                                    <Icon size={16} weight="fill" className="text-[#F9CE6C]" />
-                                                    {link.label}
-                                                </a>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </>
-                        ) : (
-                            <>
-                                <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#fff9f4]/50">
-                                    Wilayah
-                                </h2>
-                                <p className="mt-5 text-sm leading-relaxed text-[#fff9f4]/70">
-                                    Kecamatan Bayan
-                                    <br />
-                                    Lombok Utara, NTB
-                                    <br />
-                                    Indonesia
-                                </p>
-                            </>
-                        )}
-                        <a
-                            href="https://kecamatanbayan.id"
-                            className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[#F9CE6C] transition-colors hover:text-white"
-                        >
-                            kecamatanbayan.id
-                            <ArrowUpRight size={14} weight="bold" />
-                        </a>
-                    </div>
-                </div>
-
-                <div className="mt-14 flex flex-col gap-2 border-t border-[#fff9f4]/15 pt-6 text-xs text-[#fff9f4]/55 sm:flex-row sm:items-center sm:justify-between">
-                    <p>© {year} {name}. Bagian dari jaringan Smart Village Kecamatan Bayan.</p>
-                    <p>Menjaga warisan Sasak tetap dekat, tetap hidup.</p>
-                </div>
-            </Container>
-        </footer>
-    );
-};
-
 /* ----------------------------------- Page ------------------------------------ */
 const Home = ({ village, featuredPlaces = [], socialLinks = [], placeStats = {} }) => {
     const [lightboxIndex, setLightboxIndex] = useState(null);
@@ -714,7 +534,7 @@ const Home = ({ village, featuredPlaces = [], socialLinks = [], placeStats = {} 
                 <GallerySection village={village} onOpen={(i) => setLightboxIndex(i)} />
             </main>
 
-            <LandingFooter village={village} socialLinks={socialLinks} />
+            <Footer village={village} socialLinks={socialLinks} />
 
             <AnimatePresence>
                 {lightboxIndex !== null && (

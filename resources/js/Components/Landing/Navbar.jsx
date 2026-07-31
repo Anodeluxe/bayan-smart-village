@@ -1,0 +1,96 @@
+// resources/js/Components/Landing/Navbar.jsx
+// Solid floating navbar — Figma node 2081:401 ("Navbar"). Distinct from the
+// Home page's transparent-over-hero header: this one is always solid, for
+// interior pages that don't have a full-bleed hero directly behind the top
+// of the viewport.
+import { useState } from "react";
+import { Link } from "@inertiajs/react";
+import { motion, AnimatePresence } from "framer-motion";
+import { List, X } from "@phosphor-icons/react";
+import Container from "@/Components/ui/Container";
+import { NAV } from "./constants";
+
+const edgeGlow = (side) => ({
+    background: `radial-gradient(ellipse 260px 140% at ${side}, rgba(199,152,5,0.35), rgba(199,152,5,0) 70%)`,
+});
+
+const Navbar = ({ village, active = "Beranda" }) => {
+    const [menuOpen, setMenuOpen] = useState(false);
+    const name = village?.name || "Desa";
+    const [firstWord, ...restWords] = name.split(" ");
+
+    return (
+        <header className="fixed inset-x-4 top-4 z-50 md:inset-x-8 md:top-6">
+            <div className="relative mx-auto max-w-[1447px] overflow-hidden rounded-full bg-white shadow-[2px_2px_9px_rgba(0,0,0,0.2)]">
+                <div aria-hidden="true" className="absolute inset-0" style={edgeGlow("0% 50%")} />
+                <div aria-hidden="true" className="absolute inset-0" style={edgeGlow("100% 50%")} />
+
+                <Container className="relative flex h-[80px] items-center justify-between">
+                    <Link href="/" className="flex items-center gap-3">
+                        <span className="h-8 w-8 shrink-0 rounded-full bg-black" aria-hidden="true" />
+                        <span className="font-sans text-lg tracking-tight text-black">
+                            <span className="font-normal">{firstWord}</span>
+                            {restWords.length > 0 && (
+                                <span className="font-medium"> {restWords.join(" ")}</span>
+                            )}
+                        </span>
+                    </Link>
+
+                    <nav className="hidden items-center gap-1 md:flex">
+                        {NAV.map((item) => (
+                            <a
+                                key={item.name}
+                                href={item.href}
+                                className="relative rounded-full px-4 py-2 text-sm font-medium text-black transition-colors hover:text-neutral-600"
+                            >
+                                {item.name}
+                                {item.name === active && (
+                                    <span
+                                        aria-hidden="true"
+                                        className="absolute inset-x-3 -bottom-0.5 h-[3px] rounded-full bg-[#F9CE6C]"
+                                    />
+                                )}
+                            </a>
+                        ))}
+                    </nav>
+
+                    <button
+                        className="flex h-11 w-11 items-center justify-center rounded-full text-black md:hidden"
+                        onClick={() => setMenuOpen((v) => !v)}
+                        aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
+                        aria-expanded={menuOpen}
+                    >
+                        {menuOpen ? <X size={22} weight="bold" /> : <List size={22} weight="bold" />}
+                    </button>
+                </Container>
+            </div>
+
+            <AnimatePresence>
+                {menuOpen && (
+                    <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                        className="mx-auto mt-2 max-w-[1447px] overflow-hidden rounded-3xl bg-white shadow-[2px_2px_9px_rgba(0,0,0,0.2)] md:hidden"
+                    >
+                        <div className="flex flex-col gap-1 p-3">
+                            {NAV.map((item) => (
+                                <a
+                                    key={item.name}
+                                    href={item.href}
+                                    onClick={() => setMenuOpen(false)}
+                                    className="rounded-xl px-4 py-3 text-base font-medium text-black transition-colors hover:bg-neutral-100"
+                                >
+                                    {item.name}
+                                </a>
+                            ))}
+                        </div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </header>
+    );
+};
+
+export default Navbar;
