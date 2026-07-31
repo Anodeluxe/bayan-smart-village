@@ -129,6 +129,40 @@ Built (vertical slice): design system, DESIGN.md, `MainLayout`, `ui/` primitives
 
 Not yet migrated (apply this system next): `Places/Index`+`Show`, `Articles/Index`+`Show`, `SMEs/Index`+`Show`, `Gallery`, `StuntingCalculator`, and full `ArticleCard`/`PlaceCard` treatment.
 
+## Landing page exception (2026-07-31)
+
+`Pages/Village/Home.jsx` intentionally departs from the system above. It
+implements a client-supplied Figma file ("Bayan Senaru Website", node
+2031:5) pixel-for-pixel in structure, and does NOT use `MainLayout` — it
+ships its own header/footer. This was an explicit, approved decision after
+flagging the conflict with the rules below; do not "fix" it back to the
+editorial system without checking with the user first.
+
+What differs from the rest of the site, on this page only:
+- Centered hero (H1 + tagline), not the asymmetric split used elsewhere.
+- CTA pills use the new `ink` Button variant (near-black `bg-ink`, not clay).
+- Headings use `font-display font-black` (Fraunces at weight 900 — the
+  `@theme` Fraunces weight range and the Google Fonts `<link>` in
+  `app.blade.php` were widened from `400..600` to `400..900` to support this;
+  every other page still uses 400–600).
+- Copy is in Bahasa Indonesia (matching the seeded village data, which is
+  already Indonesian) rather than the English used in `MainLayout` chrome
+  and the rest of `resources/js/Pages`.
+- Photo collage gallery (rotated polaroid grid) instead of the masonry
+  `columns-*` teaser pattern.
+
+What was intentionally NOT ported from the Figma file: its stock photography
+(a runner-event photo of strangers, a generic textile-shop photo) and its
+"Wilayah Desa" map graphic (which was actually a map of East/South
+Kalimantan — the wrong island). All imagery on this page comes from real
+village data (`village.image_url`, `featuredImages`) via the existing
+`imageOr` fallback, never from the Figma's placeholder assets. The footer's
+"Presented by" partner-logo block and unrelated journalism-community copy
+("Sajak-Sajak", `singkatsajak@gmail.com`) were also dropped — that content
+belonged to a different KKN project's template and doesn't describe this
+site.
+
 ## Last updated
 
+2026-07-31 — Documented the Home landing-page Figma exception (see above).
 2026-06-26 — Initial Sasak Heritage Editorial system + vertical slice (Layout, Home, Products Index/Show).

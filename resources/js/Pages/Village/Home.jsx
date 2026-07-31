@@ -1,438 +1,484 @@
 // resources/js/Pages/Village/Home.jsx
-// Sasak Heritage Editorial home. See ./DESIGN.md.
-import { useState } from "react";
+// Landing page — implements the "Bayan Senaru Website" Figma design
+// (https://figma.com/design/mDaPeMz47AaV2whJP0NEC2, node 2031:5) on real
+// village data. Visual system (type, color, motion, CTA shape) follows the
+// Figma; copy and imagery are sourced from this village's actual data — the
+// Figma file's own photography/map/footer copy were unrelated stock content
+// (a Kalimantan map, a stranger's race photo, a different KKN project's
+// footer) and were not ported. See DESIGN.md for the site-wide system this
+// page intentionally departs from.
+import { useMemo, useRef, useState } from "react";
 import { Head, Link } from "@inertiajs/react";
-import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
-    ArrowRight,
-    ArrowDown,
-    Storefront,
+    motion,
+    AnimatePresence,
+    useScroll,
+    useMotionValueEvent,
+    useReducedMotion,
+} from "framer-motion";
+import {
+    List,
+    X,
+    Phone,
+    EnvelopeSimple,
     MapPin,
-    Star,
+    ArrowUpRight,
+    CaretLeft,
+    CaretRight,
+    Storefront,
+    InstagramLogo,
+    FacebookLogo,
+    YoutubeLogo,
+    TiktokLogo,
+    WhatsappLogo,
+    LinkedinLogo,
+    XLogo,
+    Globe,
 } from "@phosphor-icons/react";
-import MainLayout from "@/Layouts/MainLayout";
 import Container from "@/Components/ui/Container";
 import Button from "@/Components/ui/Button";
-import Eyebrow from "@/Components/ui/Eyebrow";
 import SectionIntro from "@/Components/ui/SectionIntro";
 import Reveal, { RevealItem } from "@/Components/ui/Reveal";
 import Lightbox from "@/Components/ui/Lightbox";
-import { ProductCard } from "@/Components/Cards/Index";
-import PlaceExplorer from "@/Components/PlaceExplorer";
 import { imageOr } from "@/lib/image";
-import { springHero } from "@/Components/ui/motion";
+import { spring, springHero } from "@/Components/ui/motion";
 
-const formatRp = (n) => new Intl.NumberFormat("id-ID").format(n);
+/* ------------------------------- Nav model -------------------------------- */
+const NAV = [
+    { name: "Beranda", href: "/" },
+    { name: "Peta", href: "#wilayah" },
+    { name: "Pariwisata", href: "/places" },
+    { name: "UMKM", href: "#umkm" },
+    { name: "Galeri", href: "#galeri" },
+];
 
-const leadPrice = (p) => {
-    if (p.price) return `Rp${formatRp(p.price)}`;
-    if (p.price_range_min) return `From Rp${formatRp(p.price_range_min)}`;
-    return "Price on request";
+const SOCIAL_ICONS = [
+    [/instagram/i, InstagramLogo],
+    [/facebook|fb\.com/i, FacebookLogo],
+    [/youtu/i, YoutubeLogo],
+    [/tiktok/i, TiktokLogo],
+    [/whatsapp|wa\.me/i, WhatsappLogo],
+    [/linkedin/i, LinkedinLogo],
+    [/twitter|x\.com/i, XLogo],
+];
+
+const socialIconFor = (link) => {
+    const hay = `${link.icon || ""} ${link.url || ""} ${link.label || ""}`;
+    const match = SOCIAL_ICONS.find(([re]) => re.test(hay));
+    return match ? match[1] : Globe;
 };
 
-/* --------------- Village identity — nature vs. adat emphasis -------------- */
-const VILLAGE_THEME = {
-    senaru: {
-        eyebrow: "Gateway to Rinjani · North Lombok",
-        eyebrowTone: "clay",
-        // Subtle forest-green tint on the hero image overlay
-        heroOverlay:
-            "from-[oklch(0.18_0.07_155)]/30 via-[oklch(0.18_0.07_155)]/10 to-transparent",
-        accentTexture: "forest", // horizontal topographic lines for alam
-        ctaPrimary: { label: "Explore places", href: "/places" },
-        ctaSecondary: { label: "View products", href: "/products" },
-        placesEyebrow: "Into the wild",
-        placesTitle: "Trails, falls, and forest",
-        placesLede:
-            "Waterfalls, forest paths, and the routes that lead toward Rinjani's crater — all starting from Senaru.",
-        makersEyebrow: "Grown and made here",
-        makersTitle: "Local goods from the mountain village",
-        makersLede:
-            "Provisions and handicraft from the people who live closest to the forest floor.",
-        marketEyebrow: "From the forest floor",
-        marketTitle: "The Senaru market",
-        marketLede:
-            "Coffee, spices, and woven goods from Senaru's small growers and makers — sourced at the source.",
-        storiesEyebrow: "Trek & Village Life",
-        storiesLede:
-            "Notes from the trails, the waterfalls, and the quiet life in Rinjani's shadow.",
-        galleryEyebrow: "In frame",
-        galleryTitle: "Senaru, in pictures",
-        galleryLede:
-            "Views from the forest canopy, the trails, and the village paths that thread through it all.",
-    },
-    bayan: {
-        eyebrow: "Heart of Wetu Telu · North Lombok",
-        eyebrowTone: "indigo",
-        heroOverlay: "from-ink/30 via-transparent to-transparent",
-        accentTexture: "tenun", // diagonal woven hatch — Bayan's cultural marker
-        ctaPrimary: { label: "Browse the market", href: "/products" },
-        ctaSecondary: { label: "Explore places", href: "/places" },
-        placesEyebrow: "Sacred ground",
-        placesTitle: "Sites of history and ritual",
-        placesLede:
-            "Bayan Beleq Mosque, ancestral sites, and corners of the village that carry centuries of Sasak memory.",
-        makersEyebrow: "Who makes it",
-        makersTitle: "Homes of the makers",
-        makersLede:
-            "The workshops and shopfronts where Bayan's small businesses keep their crafts going.",
-        marketEyebrow: "From the makers",
-        marketTitle: "The village market",
-        marketLede:
-            "Cloth, food, and craft made by Bayan's own communities — each piece carrying a maker's name.",
-        storiesEyebrow: "Wetu Telu & beyond",
-        storiesLede:
-            "Notes on ritual, harvest, and the people keeping Bayan's traditions in motion.",
-        galleryEyebrow: "In frame",
-        galleryTitle: "The village, in pictures",
-        galleryLede:
-            "Moments from Bayan's markets, mosques, and the slopes above them.",
-    },
-};
+const mapsUrl = (village) =>
+    village?.latitude && village?.longitude
+        ? `https://www.google.com/maps?q=${village.latitude},${village.longitude}`
+        : null;
 
-const getTheme = (slug) => VILLAGE_THEME[slug] || VILLAGE_THEME.bayan;
-
-/* ---------------------------------- Hero --------------------------------- */
-const Hero = ({ village, theme }) => {
+/* --------------------------------- Header --------------------------------- */
+const LandingHeader = ({ village }) => {
+    const [menuOpen, setMenuOpen] = useState(false);
+    const [scrolled, setScrolled] = useState(false);
     const reduce = useReducedMotion();
-    const name = village?.name || "Bayan";
+    const { scrollY } = useScroll();
+    useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 24));
+
+    const solid = scrolled || menuOpen;
 
     return (
-        <section className="relative min-h-[100dvh] overflow-hidden pt-[72px]">
-            <Container className="grid min-h-[calc(100dvh-72px)] grid-cols-1 items-center gap-10 py-12 lg:grid-cols-12 lg:gap-12 lg:py-0">
-                {/* Text */}
-                <div className="lg:col-span-6 xl:col-span-5">
+        <motion.header
+            initial={reduce ? false : { y: -64 }}
+            animate={{ y: 0 }}
+            transition={spring}
+            className={`fixed inset-x-0 top-0 z-50 transition-colors duration-300 ${
+                solid
+                    ? "border-b border-border bg-sand/90 backdrop-blur-md"
+                    : "border-b border-transparent bg-transparent"
+            }`}
+        >
+            <Container className="flex h-[76px] items-center justify-between">
+                <Link
+                    href="/"
+                    className={`font-display text-xl font-semibold tracking-tight transition-colors ${
+                        solid ? "text-ink" : "text-surface"
+                    }`}
+                >
+                    {village?.name || "Desa"}
+                </Link>
+
+                <nav className="hidden items-center gap-1 md:flex">
+                    {NAV.map((item) => (
+                        <a
+                            key={item.name}
+                            href={item.href}
+                            className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                                solid
+                                    ? "text-ink-soft hover:text-ink"
+                                    : "text-surface/85 hover:text-surface"
+                            }`}
+                        >
+                            {item.name}
+                        </a>
+                    ))}
+                </nav>
+
+                <button
+                    className={`flex h-11 w-11 items-center justify-center rounded-full transition-colors md:hidden ${
+                        solid ? "text-ink" : "text-surface"
+                    }`}
+                    onClick={() => setMenuOpen((v) => !v)}
+                    aria-label={menuOpen ? "Tutup menu" : "Buka menu"}
+                    aria-expanded={menuOpen}
+                >
+                    {menuOpen ? (
+                        <X size={22} weight="bold" />
+                    ) : (
+                        <List size={22} weight="bold" />
+                    )}
+                </button>
+            </Container>
+
+            <AnimatePresence>
+                {menuOpen && (
                     <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        exit={{ opacity: 0, height: 0 }}
+                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                        className="overflow-hidden border-t border-border bg-sand md:hidden"
+                    >
+                        <Container className="flex flex-col gap-1 py-4">
+                            {NAV.map((item) => (
+                                <a
+                                    key={item.name}
+                                    href={item.href}
+                                    onClick={() => setMenuOpen(false)}
+                                    className="rounded-xl px-4 py-3 text-base font-medium text-ink-soft transition-colors hover:bg-surface"
+                                >
+                                    {item.name}
+                                </a>
+                            ))}
+                        </Container>
+                    </motion.div>
+                )}
+            </AnimatePresence>
+        </motion.header>
+    );
+};
+
+/* ---------------------------------- Hero ----------------------------------- */
+const Hero = ({ village }) => {
+    const reduce = useReducedMotion();
+    const name = village?.name || "Desa";
+
+    return (
+        <section className="relative flex min-h-[100dvh] items-center overflow-hidden">
+            <div className="absolute inset-0">
+                <img
+                    src={imageOr(
+                        village?.image_url,
+                        `${village?.slug || "bayan"}-hero`,
+                        1920,
+                        1280
+                    )}
+                    alt={name}
+                    className="h-full w-full object-cover"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-ink/85 via-ink/35 to-ink/25" />
+            </div>
+
+            <Container className="relative z-10 flex flex-col items-center pt-[76px] text-center text-surface">
+                <motion.h1
+                    initial={reduce ? false : { opacity: 0, y: 24 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={springHero}
+                    className="font-display text-6xl font-black leading-[0.95] tracking-tight md:text-8xl"
+                >
+                    {name}
+                </motion.h1>
+                {village?.description && (
+                    <motion.p
                         initial={reduce ? false : { opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
-                        transition={springHero}
+                        transition={{ ...springHero, delay: 0.1 }}
+                        className="mt-6 max-w-[62ch] text-lg leading-relaxed text-surface/90 [text-shadow:0_1px_8px_rgba(0,0,0,0.45)] md:text-xl"
                     >
-                        <Eyebrow tone={theme.eyebrowTone}>
-                            {theme.eyebrow}
-                        </Eyebrow>
-                        <h1 className="mt-6 font-display text-5xl font-semibold leading-[0.98] tracking-tight text-ink md:text-7xl">
-                            {name}
-                        </h1>
-                        <p className="mt-6 max-w-[52ch] text-lg leading-relaxed text-muted">
-                            {village?.description ||
-                                (village?.slug === "senaru"
-                                    ? "A village at the northern foot of Rinjani — where cloud forest, waterfalls, and the trek to the crater begin."
-                                    : "A traditional Sasak village in the foothills of Rinjani — where woven cloth, old timber mosques, and everyday craft still keep their own time.")}
-                        </p>
+                        {village.description}
+                    </motion.p>
+                )}
+            </Container>
+        </section>
+    );
+};
 
-                        <div className="mt-8 flex flex-wrap items-center gap-3">
-                            <Button
-                                href={theme.ctaPrimary.href}
-                                icon={ArrowRight}
-                            >
-                                {theme.ctaPrimary.label}
-                            </Button>
-                            <Button
-                                href={theme.ctaSecondary.href}
-                                variant="outline"
-                            >
-                                {theme.ctaSecondary.label}
-                            </Button>
-                        </div>
-                    </motion.div>
-                </div>
+/* --------------------------- Tentang Desa (About) --------------------------- */
+const AboutSection = ({ village, images, placeStats }) => {
+    const name = village?.name || "Desa";
+    const [photoA, photoB] = images;
 
-                {/* Image panel */}
-                <motion.div
-                    initial={reduce ? false : { opacity: 0, scale: 0.98 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ ...springHero, delay: 0.1 }}
-                    className="relative lg:col-span-6 xl:col-span-7"
+    const body = `Berlokasi di ${village?.address || "Kecamatan Bayan, Lombok Utara"}. ${
+        placeStats?.total_places_count
+            ? `${placeStats.total_places_count} titik lokasi — dari situs budaya hingga usaha warga —`
+            : "Situs budaya dan usaha warga"
+    } menjaga tradisi tetap hidup di tengah kehidupan sehari-hari masyarakat Sasak, dari hutan adat dan lanskap persawahan hingga kriya yang masih dibuat dengan tangan.`;
+
+    return (
+        <section id="tentang" className="scroll-mt-20 py-20 md:py-28">
+            <Container className="grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-16">
+                <Reveal className="relative lg:col-span-5">
+                    <div className="relative aspect-[4/5] w-[82%] overflow-hidden rounded-[1.75rem] border border-border shadow-warm-lg">
+                        <img
+                            src={imageOr(
+                                photoA?.image_url,
+                                `${village?.slug}-about-1`,
+                                800,
+                                1000
+                            )}
+                            alt={photoA?.caption || name}
+                            className="h-full w-full object-cover"
+                        />
+                    </div>
+                    <div className="absolute -bottom-8 -right-2 aspect-[4/3] w-[58%] overflow-hidden rounded-[1.5rem] border-4 border-sand shadow-warm-lg sm:-right-4">
+                        <img
+                            src={imageOr(
+                                photoB?.image_url,
+                                `${village?.slug}-about-2`,
+                                700,
+                                525
+                            )}
+                            alt={photoB?.caption || name}
+                            className="h-full w-full object-cover"
+                        />
+                    </div>
+                </Reveal>
+
+                <Reveal delay={0.1} className="flex flex-col justify-center lg:col-span-7">
+                    <h2 className="font-display text-4xl font-black leading-[1.02] tracking-tight text-ink md:text-6xl">
+                        Tentang {name}
+                    </h2>
+                    <p className="mt-6 max-w-[62ch] text-base leading-relaxed text-muted md:text-lg">
+                        {body}
+                    </p>
+                    <div className="mt-8">
+                        <Button href="/articles" variant="ink">
+                            Buka Cerita {name}
+                        </Button>
+                    </div>
+                </Reveal>
+            </Container>
+        </section>
+    );
+};
+
+/* -------------------------------- Wilayah Desa ------------------------------ */
+const WilayahSection = ({ village, placeStats }) => {
+    const name = village?.name || "Desa";
+    const gmaps = mapsUrl(village);
+
+    return (
+        <section id="wilayah" className="scroll-mt-20 bg-sand-deep py-20 md:py-28">
+            <Container>
+                <h2 className="font-display text-4xl font-black leading-[1.02] tracking-tight text-ink md:text-6xl">
+                    Wilayah Desa
+                </h2>
+
+                <Reveal
+                    delay={0.05}
+                    className="mt-10 grid grid-cols-1 overflow-hidden rounded-[1.75rem] border border-border bg-surface shadow-warm-lg lg:grid-cols-2"
                 >
-                    <div className="relative aspect-[4/5] overflow-hidden rounded-[2rem] border border-border shadow-warm-lg sm:aspect-[3/2] lg:aspect-[4/5]">
+                    <div className="relative aspect-[4/3] lg:aspect-auto">
                         <img
                             src={imageOr(
                                 village?.image_url,
-                                `${village?.slug || "bayan"}-hero`,
-                                1200,
-                                1500
+                                `${village?.slug || "bayan"}-area`,
+                                900,
+                                900
                             )}
-                            alt={`${name}, North Lombok`}
+                            alt={`Kawasan ${name}`}
                             className="h-full w-full object-cover"
                         />
-                        <div
-                            className={`pointer-events-none absolute inset-0 bg-gradient-to-t ${theme.heroOverlay}`}
-                        />
                     </div>
-                    {/* Accent texture tab — tenun weave for Bayan, topographic lines for Senaru */}
-                    {theme.accentTexture === "tenun" && (
-                        <div className="texture-tenun absolute -left-3 -top-3 -z-10 hidden h-28 w-28 rounded-2xl border border-border lg:block" />
-                    )}
-                    {theme.accentTexture === "forest" && (
-                        <div className="texture-forest absolute -left-3 -top-3 -z-10 hidden h-28 w-28 rounded-2xl border border-border lg:block" />
-                    )}
-                </motion.div>
+                    <div className="flex flex-col justify-center p-8 md:p-14">
+                        <h3 className="font-display text-2xl font-semibold tracking-tight text-ink md:text-4xl">
+                            {name} dalam Peta
+                        </h3>
+                        <p className="mt-5 max-w-[46ch] text-base leading-relaxed text-muted md:text-lg">
+                            {village?.address ||
+                                "Kecamatan Bayan, Kabupaten Lombok Utara, Nusa Tenggara Barat."}
+                            {placeStats?.total_places_count
+                                ? `. Total ${placeStats.total_places_count} titik lokasi tersebar di wilayah ini, dari situs adat hingga usaha warga.`
+                                : ""}
+                        </p>
+                        <div className="mt-8">
+                            {gmaps ? (
+                                <Button href={gmaps} external variant="ink">
+                                    Buka Peta {name}
+                                </Button>
+                            ) : (
+                                <Button href="/places" variant="ink">
+                                    Buka Peta {name}
+                                </Button>
+                            )}
+                        </div>
+                    </div>
+                </Reveal>
             </Container>
-
-            <Reveal
-                className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center"
-                delay={0.4}
-            >
-                <span className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.18em] text-muted">
-                    <ArrowDown size={14} weight="bold" />
-                    Scroll
-                </span>
-            </Reveal>
         </section>
     );
 };
 
-/* ----------------------------- Featured market --------------------------- */
-const FeaturedMarket = ({ products, theme }) => {
-    if (!products?.length) return null;
-    const [lead, ...rest] = products.slice(0, 5);
-    const supporting = rest.slice(0, 4);
+/* ----------------------------------- UMKM ----------------------------------- */
+const UmkmSection = ({ places, village }) => {
+    const railRef = useRef(null);
+    const name = village?.name || "Desa";
+
+    if (!places?.length) return null;
+
+    const scrollByCard = (dir) => {
+        const el = railRef.current;
+        if (!el) return;
+        const card = el.querySelector("[data-card]");
+        const delta = (card?.offsetWidth || 320) + 24;
+        el.scrollBy({ left: dir === "next" ? delta : -delta, behavior: "smooth" });
+    };
 
     return (
-        <section className="bg-sand-deep py-20 md:py-28">
+        <section id="umkm" className="scroll-mt-20 py-20 md:py-28">
             <Container>
                 <SectionIntro
-                    eyebrow={theme.marketEyebrow}
-                    title={theme.marketTitle}
-                    lede={theme.marketLede}
+                    title="UMKM"
+                    lede={`Usaha dan kriya warga ${name} — dari kain tenun hingga hasil bumi.`}
                     action={
-                        <Button href="/products" variant="ghost" icon={ArrowRight}>
-                            View all products
+                        <Button href="/smes" variant="ink">
+                            Buka Bisnis {name}
                         </Button>
                     }
                 />
 
-                <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
-                    {/* Lead feature */}
-                    <Reveal className="lg:col-span-5">
+                <div
+                    ref={railRef}
+                    className="no-scrollbar mt-10 flex snap-x snap-mandatory gap-6 overflow-x-auto pb-2"
+                >
+                    {places.map((place) => (
                         <Link
-                            href={`/products/${lead.slug}`}
-                            className="group flex h-full flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-warm-sm transition-shadow hover:shadow-warm"
+                            key={place.id}
+                            href={`/places/${place.slug}`}
+                            data-card
+                            className="group w-[280px] shrink-0 snap-start overflow-hidden rounded-[1.25rem] border border-border bg-surface shadow-warm-sm transition-shadow hover:shadow-warm sm:w-[320px]"
                         >
-                            <div className="relative aspect-[4/3] overflow-hidden bg-sand-deep lg:aspect-auto lg:flex-1">
+                            <div className="aspect-[4/3] overflow-hidden bg-sand-deep">
                                 <img
                                     src={imageOr(
-                                        lead.primary_image_url,
-                                        lead.slug || lead.id,
-                                        1000,
-                                        900
+                                        place.image_url,
+                                        place.slug || place.id,
+                                        640,
+                                        480
                                     )}
-                                    alt={lead.name}
-                                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
+                                    alt={place.name}
+                                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                                 />
-                                {lead.is_featured && (
-                                    <span className="absolute left-4 top-4 inline-flex items-center gap-1.5 rounded-full bg-clay px-3 py-1 text-xs font-semibold text-surface">
-                                        <Star size={13} weight="fill" />
-                                        Maker's pick
-                                    </span>
-                                )}
                             </div>
-                            <div className="p-6">
-                                {lead.category?.name && (
-                                    <span className="text-xs font-semibold uppercase tracking-[0.14em] text-clay">
-                                        {lead.category.name}
-                                    </span>
-                                )}
-                                <h3 className="mt-2 font-display text-2xl leading-tight tracking-tight text-ink md:text-3xl">
-                                    {lead.name}
+                            <div className="p-5">
+                                <h3 className="font-display text-xl font-semibold tracking-tight text-ink">
+                                    {place.name}
                                 </h3>
-                                {(lead.short_description || lead.description) && (
-                                    <p className="mt-3 line-clamp-2 max-w-[48ch] text-sm leading-relaxed text-muted">
-                                        {lead.short_description ||
-                                            lead.description?.replace(
-                                                /<[^>]*>/g,
-                                                ""
-                                            )}
+                                {place.description && (
+                                    <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">
+                                        {place.description}
                                     </p>
                                 )}
-                                <div className="mt-5 flex items-center justify-between">
-                                    <span className="font-display text-xl font-semibold text-ink">
-                                        {leadPrice(lead)}
+                                {place.smes_count > 0 && (
+                                    <span className="mt-3 flex items-center gap-1.5 text-xs font-medium text-clay">
+                                        <Storefront size={14} weight="fill" />
+                                        {place.smes_count} usaha warga
                                     </span>
-                                    {lead.sme?.name && (
-                                        <span className="flex items-center gap-1.5 text-sm text-muted">
-                                            <Storefront size={15} />
-                                            {lead.sme.name}
-                                        </span>
-                                    )}
-                                </div>
+                                )}
                             </div>
                         </Link>
-                    </Reveal>
-
-                    {/* Supporting grid */}
-                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:col-span-7">
-                        {supporting.map((p, i) => (
-                            <ProductCard key={p.id} product={p} index={i} />
-                        ))}
-                    </div>
+                    ))}
                 </div>
-            </Container>
-        </section>
-    );
-};
 
-/* -------------------------------- Stories -------------------------------- */
-const Stories = ({ articles, theme }) => {
-    if (!articles?.length) return null;
-    const [lead, ...rest] = articles.slice(0, 4);
-
-    const dateOf = (a) =>
-        a.published_at || a.created_at
-            ? new Date(a.published_at || a.created_at).toLocaleDateString(
-                  "id-ID",
-                  { year: "numeric", month: "long", day: "numeric" }
-              )
-            : "";
-
-    return (
-        <section className="py-20 md:py-28">
-            <Container>
-                <SectionIntro
-                    eyebrow={theme.storiesEyebrow}
-                    eyebrowTone="indigo"
-                    title="Stories from the village"
-                    lede={theme.storiesLede}
-                    action={
-                        <Button href="/articles" variant="ghost" icon={ArrowRight}>
-                            Read all stories
-                        </Button>
-                    }
-                />
-
-                <div className="mt-12 grid grid-cols-1 gap-10 lg:grid-cols-12">
-                    {/* Lead story */}
-                    <Reveal className="lg:col-span-7">
-                        <Link
-                            href={`/articles/${lead.slug}`}
-                            className="group block"
+                {places.length > 1 && (
+                    <div className="mt-6 flex items-center justify-center gap-3">
+                        <button
+                            type="button"
+                            onClick={() => scrollByCard("prev")}
+                            aria-label="Sebelumnya"
+                            className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-ink transition-colors hover:bg-surface"
                         >
-                            <div className="relative aspect-[16/10] overflow-hidden rounded-2xl border border-border bg-sand-deep shadow-warm-sm">
-                                <img
-                                    src={imageOr(
-                                        lead.cover_image_url,
-                                        lead.slug || lead.id,
-                                        1100,
-                                        700
-                                    )}
-                                    alt={lead.title}
-                                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.03]"
-                                />
-                            </div>
-                            <div className="mt-5">
-                                <span className="text-xs text-muted">
-                                    {dateOf(lead)}
-                                    {lead.place?.name
-                                        ? ` · ${lead.place.name}`
-                                        : ""}
-                                </span>
-                                <h3 className="mt-2 font-display text-2xl leading-tight tracking-tight text-ink transition-colors group-hover:text-clay-deep md:text-4xl">
-                                    {lead.title}
-                                </h3>
-                                <p className="mt-3 line-clamp-2 max-w-[60ch] text-base leading-relaxed text-muted">
-                                    {lead.content?.replace(/<[^>]*>/g, "")}
-                                </p>
-                            </div>
-                        </Link>
-                    </Reveal>
-
-                    {/* Rest — editorial divide-y list */}
-                    <Reveal
-                        stagger
-                        className="divide-y divide-border lg:col-span-5"
-                    >
-                        {rest.map((a) => (
-                            <RevealItem key={a.id}>
-                                <Link
-                                    href={`/articles/${a.slug}`}
-                                    className="group flex items-start gap-4 py-5 first:pt-0"
-                                >
-                                    <span className="h-20 w-24 shrink-0 overflow-hidden rounded-xl bg-sand-deep">
-                                        <img
-                                            src={imageOr(
-                                                a.cover_image_url,
-                                                a.slug || a.id,
-                                                240,
-                                                200
-                                            )}
-                                            alt=""
-                                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                        />
-                                    </span>
-                                    <span className="min-w-0">
-                                        <span className="block text-xs text-muted">
-                                            {dateOf(a)}
-                                        </span>
-                                        <span className="mt-1 block font-display text-lg leading-snug tracking-tight text-ink transition-colors group-hover:text-clay-deep">
-                                            {a.title}
-                                        </span>
-                                    </span>
-                                </Link>
-                            </RevealItem>
-                        ))}
-                    </Reveal>
-                </div>
+                            <CaretLeft size={18} weight="bold" />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => scrollByCard("next")}
+                            aria-label="Berikutnya"
+                            className="flex h-11 w-11 items-center justify-center rounded-full border border-border text-ink transition-colors hover:bg-surface"
+                        >
+                            <CaretRight size={18} weight="bold" />
+                        </button>
+                    </div>
+                )}
             </Container>
         </section>
     );
 };
 
-/* ----------------------------- Gallery teaser ---------------------------- */
-const GalleryTeaser = ({ images, theme, onOpen }) => {
+/* ------------------------------- Galeri Desa -------------------------------- */
+const ROTATIONS = [
+    "rotate-[-6deg]",
+    "rotate-[3deg] translate-y-4",
+    "rotate-[-2deg] translate-y-8",
+    "rotate-[5deg]",
+    "rotate-[-4deg] translate-y-6",
+    "rotate-[2deg] translate-y-2",
+];
+
+const GallerySection = ({ images, village, onOpen }) => {
+    const name = village?.name || "Desa";
     if (!images?.length) return null;
-    const shown = images.slice(0, 7);
+    const shown = images.slice(0, 6);
 
     return (
-        <section className="bg-sand-deep py-20 md:py-28">
+        <section id="galeri" className="scroll-mt-20 bg-sand-deep py-20 md:py-28">
             <Container>
                 <SectionIntro
-                    eyebrow={theme.galleryEyebrow}
-                    title={theme.galleryTitle}
-                    lede={theme.galleryLede}
-                    action={
-                        <Button href="/gallery" variant="ghost" icon={ArrowRight}>
-                            Open the gallery
-                        </Button>
-                    }
+                    align="center"
+                    title={`Galeri ${name}`}
+                    lede="Sekilas suasana, wajah, dan tempat yang membentuk keseharian desa."
+                    className="mx-auto"
                 />
+
+                <div className="mt-8 flex justify-center">
+                    <Button href="/gallery" variant="ink">
+                        Buka Galeri {name}
+                    </Button>
+                </div>
 
                 <Reveal
                     stagger
-                    className="mt-12 columns-2 gap-4 md:columns-3 lg:columns-4 [&>*]:mb-4"
+                    className="mt-14 flex flex-wrap items-start justify-center gap-x-6 gap-y-10 px-4"
                 >
                     {shown.map((image, i) => (
-                        <RevealItem key={image.id}>
+                        <RevealItem
+                            key={image.id}
+                            className={`w-[42%] shrink-0 sm:w-[26%] lg:w-[220px] ${ROTATIONS[i % ROTATIONS.length]}`}
+                        >
                             <button
                                 type="button"
                                 onClick={() => onOpen(i)}
-                                className="group relative block w-full overflow-hidden rounded-xl border border-border bg-sand"
+                                className="group block w-full overflow-hidden border-8 border-surface bg-surface shadow-warm-lg transition-transform duration-300 hover:z-10 hover:-translate-y-1 hover:rotate-0"
                             >
-                                <img
-                                    src={imageOr(
-                                        image.image_url,
-                                        image.id || i,
-                                        600,
-                                        i % 3 === 0 ? 800 : 600
-                                    )}
-                                    alt={image.caption || "Village photograph"}
-                                    loading="lazy"
-                                    className="w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-                                />
-                                {(image.caption || image.place?.name) && (
-                                    <span className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/80 to-transparent p-3 text-left opacity-0 transition-opacity duration-300 group-hover:opacity-100">
-                                        {image.place?.name && (
-                                            <span className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wide text-sand/90">
-                                                <MapPin size={11} weight="fill" />
-                                                {image.place.name}
-                                            </span>
+                                <span className="block aspect-square overflow-hidden bg-sand">
+                                    <img
+                                        src={imageOr(
+                                            image.image_url,
+                                            image.id || i,
+                                            500,
+                                            500
                                         )}
-                                        {image.caption && (
-                                            <span className="mt-0.5 block truncate text-sm text-surface">
-                                                {image.caption}
-                                            </span>
-                                        )}
-                                    </span>
-                                )}
+                                        alt={image.caption || `Galeri ${name}`}
+                                        loading="lazy"
+                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+                                    />
+                                </span>
                             </button>
                         </RevealItem>
                     ))}
@@ -442,26 +488,162 @@ const GalleryTeaser = ({ images, theme, onOpen }) => {
     );
 };
 
-/* ---------------------------------- Page --------------------------------- */
+/* ---------------------------------- Footer ---------------------------------- */
+const LandingFooter = ({ village, socialLinks }) => {
+    const name = village?.name || "Desa";
+    const year = new Date().getFullYear();
+
+    return (
+        <footer id="footer" className="bg-ink text-sand">
+            <Container className="py-16 md:py-20">
+                <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
+                    <div className="md:col-span-5">
+                        <div className="flex items-center gap-3">
+                            <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-clay text-surface">
+                                {village?.image_url ? (
+                                    <img
+                                        src={village.image_url}
+                                        alt=""
+                                        className="h-full w-full object-cover"
+                                    />
+                                ) : (
+                                    <span className="font-display text-lg font-semibold">
+                                        {name.charAt(0)}
+                                    </span>
+                                )}
+                            </span>
+                            <span className="font-display text-2xl font-semibold tracking-tight">
+                                {name}
+                            </span>
+                        </div>
+                        <p className="mt-5 max-w-[44ch] text-sm leading-relaxed text-sand/70">
+                            {village?.description ||
+                                "Sebuah desa Sasak tradisional di kaki Rinjani, menjaga kriya, tempat, dan cerita tetap hidup secara daring."}
+                        </p>
+                        <div className="mt-6 space-y-2 text-sm text-sand/80">
+                            {village?.phone_number && (
+                                <a
+                                    href={`tel:${village.phone_number}`}
+                                    className="flex items-center gap-2.5 transition-colors hover:text-sand"
+                                >
+                                    <Phone size={16} weight="fill" className="text-clay" />
+                                    {village.phone_number}
+                                </a>
+                            )}
+                            {village?.email && (
+                                <a
+                                    href={`mailto:${village.email}`}
+                                    className="flex items-center gap-2.5 transition-colors hover:text-sand"
+                                >
+                                    <EnvelopeSimple size={16} weight="fill" className="text-clay" />
+                                    {village.email}
+                                </a>
+                            )}
+                            {village?.address && (
+                                <p className="flex items-start gap-2.5 text-sand/70">
+                                    <MapPin size={16} weight="fill" className="mt-0.5 shrink-0 text-clay" />
+                                    {village.address}
+                                </p>
+                            )}
+                        </div>
+                    </div>
+
+                    <nav className="md:col-span-3 md:col-start-8">
+                        <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-sand/50">
+                            Jelajahi
+                        </h2>
+                        <ul className="mt-5 space-y-3">
+                            {NAV.map((item) => (
+                                <li key={item.name}>
+                                    <a
+                                        href={item.href}
+                                        className="text-sm text-sand/80 transition-colors hover:text-clay"
+                                    >
+                                        {item.name}
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
+                    </nav>
+
+                    <div className="md:col-span-3">
+                        {socialLinks?.length > 0 ? (
+                            <>
+                                <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-sand/50">
+                                    Media Sosial
+                                </h2>
+                                <ul className="mt-5 space-y-3">
+                                    {socialLinks.map((link) => {
+                                        const Icon = socialIconFor(link);
+                                        return (
+                                            <li key={link.id}>
+                                                <a
+                                                    href={link.url}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    className="flex items-center gap-2.5 text-sm text-sand/80 transition-colors hover:text-clay"
+                                                >
+                                                    <Icon size={16} weight="fill" className="text-clay" />
+                                                    {link.label}
+                                                </a>
+                                            </li>
+                                        );
+                                    })}
+                                </ul>
+                            </>
+                        ) : (
+                            <>
+                                <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-sand/50">
+                                    Wilayah
+                                </h2>
+                                <p className="mt-5 text-sm leading-relaxed text-sand/70">
+                                    Kecamatan Bayan
+                                    <br />
+                                    Lombok Utara, NTB
+                                    <br />
+                                    Indonesia
+                                </p>
+                            </>
+                        )}
+                        <a
+                            href="https://kecamatanbayan.id"
+                            className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-clay transition-colors hover:text-sand"
+                        >
+                            kecamatanbayan.id
+                            <ArrowUpRight size={14} weight="bold" />
+                        </a>
+                    </div>
+                </div>
+
+                <div className="mt-14 flex flex-col gap-2 border-t border-sand/15 pt-6 text-xs text-sand/55 sm:flex-row sm:items-center sm:justify-between">
+                    <p>
+                        © {year} {name}. Bagian dari jaringan Smart Village Kecamatan
+                        Bayan.
+                    </p>
+                    <p>Menjaga warisan Sasak tetap dekat, tetap hidup.</p>
+                </div>
+            </Container>
+        </footer>
+    );
+};
+
+/* ----------------------------------- Page ------------------------------------ */
 const Home = ({
     village,
     featuredPlaces = [],
-    featuredProducts = [],
-    featuredArticles = [],
     featuredImages = [],
+    socialLinks = [],
     placeStats = {},
 }) => {
     const [lightboxIndex, setLightboxIndex] = useState(null);
-    const theme = getTheme(village?.slug);
+    const name = village?.name || "Desa";
 
-    const tourismPlaces = featuredPlaces.filter(
-        (p) => p.category?.type === "service"
-    );
-    const makerPlaces = featuredPlaces.filter(
-        (p) => p.category?.type === "product"
+    const makerPlaces = useMemo(
+        () => featuredPlaces.filter((p) => p.category?.type === "product"),
+        [featuredPlaces]
     );
 
-    const galleryImages = featuredImages.slice(0, 7);
+    const galleryImages = useMemo(() => featuredImages.slice(0, 6), [featuredImages]);
     const navigate = (dir) =>
         setLightboxIndex((i) => {
             if (i === null) return i;
@@ -470,59 +652,43 @@ const Home = ({
         });
 
     return (
-        <MainLayout title={`Welcome to ${village?.name || "Bayan"}`}>
-            <Head title={`${village?.name || "Bayan"} — Sasak Heritage Village`} />
+        <div data-village={village?.slug} className="min-h-[100dvh] bg-sand text-ink">
+            <Head title={`${name} — Desa Wisata`}>
+                <meta
+                    name="description"
+                    content={
+                        village?.description ||
+                        `${name}, sebuah desa Sasak tradisional di Kecamatan Bayan, Lombok Utara.`
+                    }
+                />
+            </Head>
 
-            <Hero village={village} theme={theme} />
+            <a
+                href="#main"
+                className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-clay focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-surface"
+            >
+                Langsung ke konten
+            </a>
 
-            {tourismPlaces.length > 0 && (
-                <section className="py-20 md:py-28">
-                    <Container>
-                        <SectionIntro
-                            eyebrow={theme.placesEyebrow}
-                            title={theme.placesTitle}
-                            lede={theme.placesLede}
-                        />
-                        <div className="mt-12">
-                            <PlaceExplorer
-                                places={tourismPlaces}
-                                mapSide="left"
-                                accent="clay"
-                            />
-                        </div>
-                    </Container>
-                </section>
-            )}
+            <LandingHeader village={village} />
 
-            {makerPlaces.length > 0 && (
-                <section className="bg-sand-deep py-20 md:py-28">
-                    <Container>
-                        <SectionIntro
-                            eyebrow={theme.makersEyebrow}
-                            eyebrowTone="indigo"
-                            title={theme.makersTitle}
-                            lede={theme.makersLede}
-                        />
-                        <div className="mt-12">
-                            <PlaceExplorer
-                                places={makerPlaces}
-                                mapSide="right"
-                                accent="indigo"
-                            />
-                        </div>
-                    </Container>
-                </section>
-            )}
+            <main id="main">
+                <Hero village={village} />
+                <AboutSection
+                    village={village}
+                    images={featuredImages}
+                    placeStats={placeStats}
+                />
+                <WilayahSection village={village} placeStats={placeStats} />
+                <UmkmSection places={makerPlaces} village={village} />
+                <GallerySection
+                    images={galleryImages}
+                    village={village}
+                    onOpen={(i) => setLightboxIndex(i)}
+                />
+            </main>
 
-            <FeaturedMarket products={featuredProducts} theme={theme} />
-
-            <Stories articles={featuredArticles} theme={theme} />
-
-            <GalleryTeaser
-                images={galleryImages}
-                theme={theme}
-                onOpen={(i) => setLightboxIndex(i)}
-            />
+            <LandingFooter village={village} socialLinks={socialLinks} />
 
             <AnimatePresence>
                 {lightboxIndex !== null && (
@@ -534,7 +700,7 @@ const Home = ({
                     />
                 )}
             </AnimatePresence>
-        </MainLayout>
+        </div>
     );
 };
 
