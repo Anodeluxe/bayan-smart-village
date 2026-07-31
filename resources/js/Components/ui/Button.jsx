@@ -12,6 +12,7 @@ const variants = {
     ghost: "text-ink-soft hover:text-clay hover:bg-clay-tint/60",
     onDark:
         "bg-surface/95 text-ink hover:bg-surface",
+    ink: "bg-ink text-surface shadow-warm-sm hover:bg-ink-soft",
 };
 
 const sizes = {

@@ -17,26 +17,6 @@ class VillagePageController extends Controller
     {
         $village = $request->attributes->get('village');
 
-        // Get featured articles
-        $featuredArticles = Article::where('village_id', $village->id)
-            ->where('is_published', true)
-            ->where('is_featured', true)
-            ->with(['community', 'sme', 'place'])
-            ->latest('published_at')
-            ->take(3)
-            ->get();
-
-        // Get featured products (actual Offers from SMEs)
-        $featuredProducts = Offer::whereHas('sme.community', function ($query) use ($village) {
-            $query->where('village_id', $village->id);
-        })
-            ->where('is_active', true)
-            ->where('is_featured', true)
-            ->with(['sme.community', 'category', 'tags', 'images'])
-            ->latest()
-            ->take(6)
-            ->get();
-
         // Enhanced Places data with service/product distinction
         // Tourism Places = Places that offer services (category type: "service")
         // SME Places = Places that offer products (category type: "product")
@@ -95,6 +75,13 @@ class VillagePageController extends Controller
             ->take(8)
             ->get();
 
+        $socialLinks = $village->externalLinks()
+            ->where('is_active', true)
+            ->whereNull('community_id')
+            ->whereNull('sme_id')
+            ->orderBy('sort_order')
+            ->get(['id', 'label', 'url', 'icon']);
+
         return Inertia::render('Village/Home', [
             'village' => [
                 'id' => $village->id,
@@ -111,10 +98,9 @@ class VillagePageController extends Controller
                 'established_at' => $village->established_at,
                 'settings' => $village->settings,
             ],
-            'featuredArticles' => $featuredArticles,
-            'featuredProducts' => $featuredProducts, // Actual products from SMEs
             'featuredPlaces' => $featuredPlaces, // Places categorized by service/product type
             'featuredImages' => $featuredImages,
+            'socialLinks' => $socialLinks,
             // Additional context for frontend
             'placeStats' => [
                 'tourism_places_count' => $featuredPlaces->where('category.type', 'service')->count(),
