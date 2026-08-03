@@ -5,6 +5,48 @@
 @source '../**/*.blade.php';
 @source '../**/*.js';
 
+/* ── Local fonts ─────────────────────────────────────────────────────────── */
+
+/* Okemo */
+@font-face {
+    font-family: 'Okemo';
+    src: url('/fonts/okemo.otf') format('opentype'),
+         url('/fonts/okemo.ttf') format('truetype');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+/* Publica Sans Round */
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-Thin.otf') format('opentype'); font-weight: 100; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-ThIt.otf') format('opentype'); font-weight: 100; font-style: italic;  font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-UlLt.otf') format('opentype'); font-weight: 200; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-UlLtIt.otf') format('opentype'); font-weight: 200; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-XLt.otf') format('opentype'); font-weight: 300; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-XLtIt.otf') format('opentype'); font-weight: 300; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-Lt.otf') format('opentype'); font-weight: 350; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-LtIt.otf') format('opentype'); font-weight: 350; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-Rg.otf') format('opentype'); font-weight: 400; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-RgIt.otf') format('opentype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-Md.otf') format('opentype'); font-weight: 500; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-MdIt.otf') format('opentype'); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-Bd.otf') format('opentype'); font-weight: 700; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-BdIt.otf') format('opentype'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-XBd.otf') format('opentype'); font-weight: 800; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Publica Sans Round'; src: url('/fonts/Publica Sans Round/PublicaSansRound-XBdIt.otf') format('opentype'); font-weight: 800; font-style: italic; font-display: swap; }
+
+/* Beautique Display */
+@font-face { font-family: 'Beautique Display'; src: url('/fonts/Beautique Display/BeautiqueDisplay-Light.otf') format('opentype'); font-weight: 300; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Beautique Display'; src: url('/fonts/Beautique Display/BeautiqueDisplay-LightItalic.otf') format('opentype'); font-weight: 300; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Beautique Display'; src: url('/fonts/Beautique Display/BeautiqueDisplay-Regular.otf') format('opentype'); font-weight: 400; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Beautique Display'; src: url('/fonts/Beautique Display/BeautiqueDisplay-Italic.otf') format('opentype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Beautique Display'; src: url('/fonts/Beautique Display/BeautiqueDisplay-Medium.otf') format('opentype'); font-weight: 500; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Beautique Display'; src: url('/fonts/Beautique Display/BeautiqueDisplay-MediumItalic.otf') format('opentype'); font-weight: 500; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Beautique Display'; src: url('/fonts/Beautique Display/BeautiqueDisplay-Bold.otf') format('opentype'); font-weight: 700; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Beautique Display'; src: url('/fonts/Beautique Display/BeautiqueDisplay-BoldItalic.otf') format('opentype'); font-weight: 700; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Beautique Display'; src: url('/fonts/Beautique Display/BeautiqueDisplay-Black.otf') format('opentype'); font-weight: 900; font-style: normal;  font-display: swap; }
+@font-face { font-family: 'Beautique Display'; src: url('/fonts/Beautique Display/BeautiqueDisplay-BlackItalic.otf') format('opentype'); font-weight: 900; font-style: italic; font-display: swap; }
+
 /*
  * Sasak Heritage Editorial — design tokens
  * See ./DESIGN.md for the full system. Warm Stone neutrals, one clay accent,
@@ -12,8 +54,11 @@
  */
 @theme {
     /* Type */
-    --font-sans: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-    --font-display: 'Fraunces', ui-serif, Georgia, serif;
+    --font-sans:      'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
+    --font-display:   'Fraunces', ui-serif, Georgia, serif;
+    --font-okemo:     'Okemo', ui-sans-serif, sans-serif;
+    --font-publica:   'Publica Sans Round', ui-sans-serif, sans-serif;
+    --font-beautique: 'Beautique Display', ui-serif, serif;
 
     /* Color — warm stone family */
     --color-sand: oklch(0.93 0.018 83); /* #EFE9DD page background */
