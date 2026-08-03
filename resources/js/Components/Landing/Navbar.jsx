@@ -3,6 +3,10 @@
 // Home page's transparent-over-hero header: this one is always solid, for
 // interior pages that don't have a full-bleed hero directly behind the top
 // of the viewport.
+//
+// `compact` swaps the floating pill for a flush full-bleed bar (NAVBAR_H tall,
+// pinned to the top edge). Used by the Peta page, where the map needs every
+// pixel of viewport it can get.
 import { useState } from "react";
 import { Link } from "@inertiajs/react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -14,21 +18,46 @@ const edgeGlow = (side) => ({
     background: `radial-gradient(ellipse 260px 140% at ${side}, rgba(199,152,5,0.35), rgba(199,152,5,0) 70%)`,
 });
 
-const Navbar = ({ village, active = "Beranda" }) => {
+// Height of the compact bar — exported so pages can offset content by it.
+export const NAVBAR_COMPACT_H = 56;
+
+const Navbar = ({ village, active = "Beranda", compact = false }) => {
     const [menuOpen, setMenuOpen] = useState(false);
     const name = village?.name || "Desa";
     const [firstWord, ...restWords] = name.split(" ");
 
     return (
-        <header className="fixed inset-x-4 top-4 z-50 md:inset-x-8 md:top-6">
-            <div className="relative mx-auto max-w-[1447px] overflow-hidden rounded-full bg-white shadow-[2px_2px_9px_rgba(0,0,0,0.2)]">
+        <header
+            className={
+                compact
+                    ? "fixed inset-x-0 top-0 z-50"
+                    : "fixed inset-x-4 top-4 z-50 md:inset-x-8 md:top-6"
+            }
+        >
+            <div
+                className={
+                    compact
+                        ? "relative w-full overflow-hidden border-b border-black/10 bg-white"
+                        : "relative mx-auto max-w-[1447px] overflow-hidden rounded-full bg-white shadow-[2px_2px_9px_rgba(0,0,0,0.2)]"
+                }
+            >
                 <div aria-hidden="true" className="absolute inset-0" style={edgeGlow("0% 50%")} />
                 <div aria-hidden="true" className="absolute inset-0" style={edgeGlow("100% 50%")} />
 
-                <Container className="relative flex h-[80px] items-center justify-between">
+                <Container
+                    className={`relative flex items-center justify-between ${
+                        compact ? "max-w-none px-4 md:px-6" : "h-[80px]"
+                    }`}
+                    style={compact ? { height: `${NAVBAR_COMPACT_H}px` } : undefined}
+                >
                     <Link href="/" className="flex items-center gap-3">
-                        <span className="h-8 w-8 shrink-0 rounded-full bg-black" aria-hidden="true" />
-                        <span className="font-sans text-lg tracking-tight text-black">
+                        <span
+                            className={`${compact ? "h-6 w-6" : "h-8 w-8"} shrink-0 rounded-full bg-black`}
+                            aria-hidden="true"
+                        />
+                        <span
+                            className={`font-sans tracking-tight text-black ${compact ? "text-base" : "text-lg"}`}
+                        >
                             <span className="font-normal">{firstWord}</span>
                             {restWords.length > 0 && (
                                 <span className="font-medium"> {restWords.join(" ")}</span>
@@ -72,7 +101,11 @@ const Navbar = ({ village, active = "Beranda" }) => {
                         animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0 }}
                         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                        className="mx-auto mt-2 max-w-[1447px] overflow-hidden rounded-3xl bg-white shadow-[2px_2px_9px_rgba(0,0,0,0.2)] md:hidden"
+                        className={
+                            compact
+                                ? "w-full overflow-hidden border-b border-black/10 bg-white shadow-[0_6px_12px_rgba(0,0,0,0.08)] md:hidden"
+                                : "mx-auto mt-2 max-w-[1447px] overflow-hidden rounded-3xl bg-white shadow-[2px_2px_9px_rgba(0,0,0,0.2)] md:hidden"
+                        }
                     >
                         <div className="flex flex-col gap-1 p-3">
                             {NAV.map((item) => (

@@ -28,7 +28,7 @@ import {
     MapPin,
     CaretLeft,
     CaretRight,
-    Storefront,
+    ArrowRight,
 } from "@phosphor-icons/react";
 import Container from "@/Components/ui/Container";
 import Button from "@/Components/ui/Button";
@@ -38,6 +38,7 @@ import { spring, springHero } from "@/Components/ui/motion";
 import SwashHeading from "@/Components/Landing/SwashHeading";
 import GoldBlur from "@/Components/Landing/GoldBlur";
 import Footer from "@/Components/Landing/Footer";
+import SmeModal from "@/Components/Landing/SmeModal";
 import { NAV } from "@/Components/Landing/constants";
 import HERO_IMG from "@/assets/landing/hero.jpg";
 import ABOUT_IMG_1 from "@/assets/landing/about-1.jpg";
@@ -302,10 +303,20 @@ const WilayahSection = ({ village, placeStats }) => {
                                 ? `. Total ${placeStats.total_places_count} titik lokasi tersebar di wilayah ini, dari situs adat hingga usaha warga.`
                                 : ""}
                         </p>
-                        <div className="mt-8">
-                            <Button href={gmaps || "/places"} external={!!gmaps} variant="ink">
+                        <div className="mt-8 flex flex-wrap items-center gap-4">
+                            <Button href="/peta" variant="ink">
                                 {`Buka Peta ${name}`}
                             </Button>
+                            {gmaps && (
+                                <a
+                                    href={gmaps}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="font-publica text-sm text-neutral-500 underline-offset-2 hover:text-black hover:underline"
+                                >
+                                    Buka Google Maps ↗
+                                </a>
+                            )}
                         </div>
                     </div>
                 </Reveal>
@@ -315,10 +326,11 @@ const WilayahSection = ({ village, placeStats }) => {
 };
 
 /* ----------------------------------- UMKM ------------------------------------ */
-const UmkmCarousel = ({ places, village }) => {
+const UmkmCarousel = ({ smes, village, onSelectSme }) => {
     const name = village?.name || "Desa";
-    const [perView, setPerView] = useState(1);
+    const [perView, setPerView] = useState(4);
     const [page, setPage] = useState(0);
+    const reduce = useReducedMotion();
 
     useEffect(() => {
         const calc = () => {
@@ -330,12 +342,17 @@ const UmkmCarousel = ({ places, village }) => {
         return () => window.removeEventListener("resize", calc);
     }, []);
 
-    const groups = useMemo(() => chunk(places, perView), [places, perView]);
+    // Append a CTA "see all" pseudo-item as the last slide
+    const allItems = useMemo(
+        () => [...smes, { __cta: true, id: "__cta" }],
+        [smes]
+    );
+    const groups = useMemo(() => chunk(allItems, perView), [allItems, perView]);
     const totalPages = groups.length || 1;
 
-    useEffect(() => setPage(0), [perView, places.length]);
+    useEffect(() => setPage(0), [perView, smes.length]);
 
-    if (!places?.length) return null;
+    if (!smes?.length) return null;
 
     const next = () => setPage((p) => (p + 1) % totalPages);
     const prev = () => setPage((p) => (p - 1 + totalPages) % totalPages);
@@ -344,89 +361,111 @@ const UmkmCarousel = ({ places, village }) => {
         <section id="umkm" className="relative scroll-mt-20 overflow-hidden bg-white py-20 md:py-28">
             <GoldBlur className="-left-32 bottom-0 h-[600px] w-[600px]" />
             <Container className="relative">
+                {/* Heading + CTA button */}
                 <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
                     <SwashHeading className="text-[42px] leading-[1.02] tracking-tight sm:text-[64px] lg:text-[82px]">
                         UMKM
                     </SwashHeading>
-                    <Button href="/smes" variant="ink" className="shrink-0">
+                    <Button href="/smes" variant="ink" className="shrink-0 self-start md:self-auto">
                         {`Buka Bisnis ${name}`}
                     </Button>
                 </div>
 
+                {/* Slide track */}
                 <div className="mt-10 overflow-hidden">
                     <div
                         className="flex transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
-                        style={{ transform: `translateX(-${page * 100}%)` }}
+                        style={{
+                            transform: `translateX(-${page * 100}%)`,
+                            ...(reduce ? { transition: "none" } : {}),
+                        }}
                     >
                         {groups.map((group, gi) => (
-                            <div key={gi} className="flex w-full shrink-0 gap-6">
-                                {group.map((place) => (
-                                    <Link
-                                        key={place.id}
-                                        href={`/places/${place.slug}`}
-                                        className="group block w-full flex-1 overflow-hidden rounded-[1.25rem] border border-black/5 bg-white shadow-[1.3px_1.3px_6.5px_rgba(0,0,0,0.15)] transition-shadow hover:shadow-[2px_2px_12px_rgba(0,0,0,0.2)]"
-                                    >
-                                        <div className="aspect-[4/3] overflow-hidden bg-sand-deep">
-                                            <img
-                                                src={TOKO_IMG}
-                                                alt={place.name}
-                                                className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                                            />
-                                        </div>
-                                        <div className="p-5">
-                                            <SwashHeading as="h3" className="text-xl">
-                                                {place.name}
-                                            </SwashHeading>
-                                            {place.description && (
-                                                <p className="mt-2 line-clamp-3 font-publica text-sm leading-relaxed text-neutral-600">
-                                                    {place.description}
+                            <div key={gi} className="flex w-full shrink-0 gap-5 md:gap-6">
+                                {group.map((item) =>
+                                    item.__cta ? (
+                                        /* ── "See all" CTA card ── */
+                                        <Link
+                                            key="__cta"
+                                            href="/smes"
+                                            className="group flex flex-1 flex-col overflow-hidden rounded-[1.25rem] bg-neutral-900 shadow-[1.3px_1.3px_6.5px_rgba(0,0,0,0.15)] transition-shadow hover:shadow-[2px_2px_14px_rgba(0,0,0,0.25)]"
+                                        >
+                                            {/* Mirror 4:3 image area */}
+                                            <div className="flex aspect-[4/3] items-center justify-center bg-neutral-800">
+                                                <ArrowRight
+                                                    size={52}
+                                                    weight="bold"
+                                                    className="text-white/60 transition-transform duration-300 group-hover:translate-x-2 group-hover:text-white"
+                                                />
+                                            </div>
+                                            {/* Mirror text area */}
+                                            <div className="p-5">
+                                                <SwashHeading
+                                                    as="span"
+                                                    className="block text-xl text-white"
+                                                >
+                                                    Lihat Semua UMKM
+                                                </SwashHeading>
+                                                <p className="mt-2 line-clamp-3 font-publica text-[13px] leading-relaxed text-white/50">
+                                                    Temukan semua usaha warga desa.
                                                 </p>
-                                            )}
-                                            {place.smes_count > 0 && (
-                                                <span className="mt-3 flex items-center gap-1.5 text-xs font-medium text-clay">
-                                                    <Storefront size={14} weight="fill" />
-                                                    {place.smes_count} usaha warga
-                                                </span>
-                                            )}
-                                        </div>
-                                    </Link>
-                                ))}
+                                            </div>
+                                        </Link>
+                                    ) : (
+                                        /* ── SME card ── */
+                                        <button
+                                            key={item.id}
+                                            type="button"
+                                            onClick={() => onSelectSme(item)}
+                                            className="group flex flex-1 cursor-pointer flex-col overflow-hidden rounded-[1.25rem] border border-black/5 bg-white text-left shadow-[1.3px_1.3px_6.5px_rgba(0,0,0,0.15)] transition-shadow hover:shadow-[2px_2px_12px_rgba(0,0,0,0.2)]"
+                                        >
+                                            <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
+                                                <img
+                                                    src={item.logo_url || TOKO_IMG}
+                                                    alt={item.name}
+                                                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                                                />
+                                            </div>
+                                            <div className="p-5">
+                                                <SwashHeading as="h3" className="text-xl">
+                                                    {item.name}
+                                                </SwashHeading>
+                                                {item.description && (
+                                                    <p className="mt-2 line-clamp-3 font-publica text-[13px] leading-relaxed text-neutral-600">
+                                                        {item.description}
+                                                    </p>
+                                                )}
+                                            </div>
+                                        </button>
+                                    )
+                                )}
                             </div>
                         ))}
                     </div>
                 </div>
 
+                {/* Pill navigation — matches Figma: both arrows in one capsule */}
                 {totalPages > 1 && (
-                    <div className="mt-8 flex items-center justify-center gap-6">
-                        <button
-                            type="button"
-                            onClick={prev}
-                            aria-label="Sebelumnya"
-                            className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 text-black transition-colors hover:bg-neutral-100"
-                        >
-                            <CaretLeft size={18} weight="bold" />
-                        </button>
-                        <div className="flex items-center gap-2">
-                            {groups.map((_, i) => (
-                                <button
-                                    key={i}
-                                    type="button"
-                                    onClick={() => setPage(i)}
-                                    aria-label={`Ke halaman ${i + 1}`}
-                                    className={`h-2 rounded-full transition-all ${
-                                        i === page ? "w-6 bg-black" : "w-2 bg-black/20"
-                                    }`}
-                                />
-                            ))}
+                    <div className="mt-8 flex justify-center">
+                        <div className="inline-flex items-center overflow-hidden rounded-full bg-white shadow-[0_2px_14px_rgba(0,0,0,0.10)]">
+                            <button
+                                type="button"
+                                onClick={prev}
+                                aria-label="Sebelumnya"
+                                className="flex h-14 w-14 items-center justify-center text-black transition-colors hover:bg-neutral-50 active:bg-neutral-100"
+                            >
+                                <CaretLeft size={20} weight="bold" />
+                            </button>
+                            <div className="h-5 w-px bg-black/10" />
+                            <button
+                                type="button"
+                                onClick={next}
+                                aria-label="Berikutnya"
+                                className="flex h-14 w-14 items-center justify-center text-black transition-colors hover:bg-neutral-50 active:bg-neutral-100"
+                            >
+                                <CaretRight size={20} weight="bold" />
+                            </button>
                         </div>
-                        <button
-                            type="button"
-                            onClick={next}
-                            aria-label="Berikutnya"
-                            className="flex h-11 w-11 items-center justify-center rounded-full border border-black/10 text-black transition-colors hover:bg-neutral-100"
-                        >
-                            <CaretRight size={18} weight="bold" />
-                        </button>
                     </div>
                 )}
             </Container>
@@ -490,13 +529,15 @@ const GallerySection = ({ village, onOpen }) => {
 };
 
 /* ----------------------------------- Page ------------------------------------ */
-const Home = ({ village, featuredPlaces = [], socialLinks = [], placeStats = {} }) => {
+const Home = ({
+    village,
+    featuredPlaces = [],
+    featuredSmes = [],
+    socialLinks = [],
+    placeStats = {},
+}) => {
     const [lightboxIndex, setLightboxIndex] = useState(null);
-
-    const makerPlaces = useMemo(
-        () => featuredPlaces.filter((p) => p.category?.type === "product"),
-        [featuredPlaces]
-    );
+    const [selectedSme, setSelectedSme] = useState(null);
 
     const navigate = (dir) =>
         setLightboxIndex((i) => {
@@ -530,12 +571,17 @@ const Home = ({ village, featuredPlaces = [], socialLinks = [], placeStats = {} 
                 <Hero village={village} />
                 <AboutSection village={village} placeStats={placeStats} />
                 <WilayahSection village={village} placeStats={placeStats} />
-                <UmkmCarousel places={makerPlaces} village={village} />
+                <UmkmCarousel
+                    smes={featuredSmes}
+                    village={village}
+                    onSelectSme={setSelectedSme}
+                />
                 <GallerySection village={village} onOpen={(i) => setLightboxIndex(i)} />
             </main>
 
             <Footer village={village} socialLinks={socialLinks} />
 
+            {/* Gallery lightbox */}
             <AnimatePresence>
                 {lightboxIndex !== null && (
                     <Lightbox
@@ -543,6 +589,16 @@ const Home = ({ village, featuredPlaces = [], socialLinks = [], placeStats = {} 
                         index={lightboxIndex}
                         onClose={() => setLightboxIndex(null)}
                         onNavigate={navigate}
+                    />
+                )}
+            </AnimatePresence>
+
+            {/* SME detail modal */}
+            <AnimatePresence>
+                {selectedSme && (
+                    <SmeModal
+                        sme={selectedSme}
+                        onClose={() => setSelectedSme(null)}
                     />
                 )}
             </AnimatePresence>

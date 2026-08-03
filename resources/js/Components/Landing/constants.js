@@ -14,7 +14,7 @@ import {
 
 export const NAV = [
     { name: "Beranda", href: "/" },
-    { name: "Peta", href: "/#wilayah" },
+    { name: "Peta", href: "/peta" },
     { name: "Pariwisata", href: "/places" },
     { name: "UMKM", href: "/smes" },
     { name: "Galeri", href: "/gallery" },

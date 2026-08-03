@@ -99,6 +99,15 @@ if (app()->environment('local')) {
             request()->attributes->set('village', $village);
             return app(\App\Http\Controllers\VillagePageController::class)->home(request());
         })->name('dev.home');
+
+        Route::get('/peta', function () {
+            $village = \App\Models\Village::first();
+            if (!$village) {
+                return response('No villages found. Please run database seeders.', 404);
+            }
+            request()->attributes->set('village', $village);
+            return app(\App\Http\Controllers\VillagePageController::class)->peta(request());
+        })->name('dev.peta');
     });
 }
 
@@ -135,6 +144,9 @@ Route::domain('{village}.' . $baseDomain)
 
         // Gallery
         Route::get('/gallery', [VillagePageController::class, 'gallery'])->name('village.gallery');
+
+        // Interactive map
+        Route::get('/peta', [VillagePageController::class, 'peta'])->name('village.peta');
 
         // Short link redirect for village subdomains
         Route::get('/l/{slug}', [ExternalLinkController::class, 'redirect'])

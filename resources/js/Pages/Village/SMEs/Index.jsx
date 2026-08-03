@@ -9,13 +9,15 @@
 // the one real content item from the Figma file (accurate information
 // about Sasak "Londong Abang" cloth) as static content, not fabricated
 // placeholder copy.
+import { useState } from "react";
 import { Head, Link } from "@inertiajs/react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import Navbar from "@/Components/Landing/Navbar";
 import Footer from "@/Components/Landing/Footer";
 import SwashHeading from "@/Components/Landing/SwashHeading";
 import GoldBlur from "@/Components/Landing/GoldBlur";
+import SmeModal from "@/Components/Landing/SmeModal";
 import Pagination from "@/Components/Pagination";
 import { springHero } from "@/Components/ui/motion";
 import HERO_IMG from "@/assets/landing/hero-umkm.jpg";
@@ -61,12 +63,15 @@ const Hero = () => {
 };
 
 /* ------------------------------ Katalog Lokal -------------------------------- */
-const Katalog = ({ smes, paginationData }) => {
+const Katalog = ({ smes, paginationData, onSelectSme }) => {
     if (!smes.length) {
         return (
             <section className="relative overflow-hidden bg-white py-20 md:py-28">
                 <div className="mx-auto w-full max-w-[1320px] px-5 md:px-10">
-                    <SwashHeading className="text-center text-[42px] sm:text-[64px] lg:text-[78px]" style={{ color: "#363636" }}>
+                    <SwashHeading
+                        className="text-center text-[42px] sm:text-[64px] lg:text-[78px]"
+                        style={{ color: "#363636" }}
+                    >
                         Katalog Lokal Kami
                     </SwashHeading>
                     <p className="mt-8 text-center font-publica text-neutral-500">
@@ -81,23 +86,26 @@ const Katalog = ({ smes, paginationData }) => {
         <section className="relative overflow-hidden bg-white py-20 md:py-28">
             <GoldBlur className="-left-40 top-0 h-[550px] w-[550px]" />
             <GoldBlur className="-right-40 bottom-0 h-[550px] w-[550px]" />
+
             <div className="relative mx-auto w-full max-w-[1320px] px-5 md:px-10">
                 <SwashHeading
-                    className="text-center text-[42px] sm:text-[64px] lg:text-[78px]" style={{ color: "#363636" }}
+                    className="text-center text-[42px] sm:text-[64px] lg:text-[78px]"
+                    style={{ color: "#363636" }}
                 >
                     Katalog Lokal Kami
                 </SwashHeading>
 
                 <div className="mt-14 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
                     {smes.map((sme) => (
-                        <Link
+                        <button
                             key={sme.id}
-                            href={`/smes/${sme.slug}`}
-                            className="group block overflow-hidden rounded-[10px] bg-white shadow-[1px_1px_5px_rgba(0,0,0,0.25)] transition-shadow hover:shadow-[2px_2px_10px_rgba(0,0,0,0.25)]"
+                            type="button"
+                            onClick={() => onSelectSme(sme)}
+                            className="group block w-full cursor-pointer overflow-hidden rounded-[10px] bg-white text-left shadow-[1px_1px_5px_rgba(0,0,0,0.25)] transition-shadow hover:shadow-[2px_2px_10px_rgba(0,0,0,0.25)]"
                         >
                             <div className="relative aspect-[4/3] overflow-hidden bg-sand-deep">
                                 <img
-                                    src={TOKO_IMG}
+                                    src={sme.logo_url || TOKO_IMG}
                                     alt={sme.name}
                                     className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                                 />
@@ -113,7 +121,7 @@ const Katalog = ({ smes, paginationData }) => {
                                     </p>
                                 )}
                             </div>
-                        </Link>
+                        </button>
                     ))}
                 </div>
 
@@ -175,7 +183,7 @@ const BajuAdat = () => (
                 </div>
 
                 <div>
-                    <SwashHeading as="h3" className="text-white text-[32px] sm:text-[42px]">
+                    <SwashHeading as="h3" className="text-[32px] text-white sm:text-[42px]">
                         Jelajahi Bayan
                     </SwashHeading>
                     <p className="mt-6 font-['Inter'] text-base leading-relaxed text-white/90 md:text-lg">
@@ -193,6 +201,7 @@ const BajuAdat = () => (
 
 /* ----------------------------------- Page ------------------------------------ */
 const SMEsIndex = ({ village, smes }) => {
+    const [selectedSme, setSelectedSme] = useState(null);
     const smesData = smes?.data || [];
 
     return (
@@ -215,11 +224,25 @@ const SMEsIndex = ({ village, smes }) => {
 
             <main id="main">
                 <Hero />
-                <Katalog smes={smesData} paginationData={smes} />
+                <Katalog
+                    smes={smesData}
+                    paginationData={smes}
+                    onSelectSme={setSelectedSme}
+                />
                 <BajuAdat />
             </main>
 
             <Footer village={village} socialLinks={[]} />
+
+            {/* SME detail modal */}
+            <AnimatePresence>
+                {selectedSme && (
+                    <SmeModal
+                        sme={selectedSme}
+                        onClose={() => setSelectedSme(null)}
+                    />
+                )}
+            </AnimatePresence>
         </div>
     );
 };

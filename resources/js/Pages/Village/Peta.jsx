@@ -1,0 +1,532 @@
+import { useEffect, useRef, useState } from "react";
+import { Head } from "@inertiajs/react";
+import maplibregl from "maplibre-gl";
+import "maplibre-gl/dist/maplibre-gl.css";
+import Navbar, { NAVBAR_COMPACT_H } from "@/Components/Landing/Navbar";
+
+// ── Haversine distance (meters) ────────────────────────────────────────────
+function haversine(lat1, lon1, lat2, lon2) {
+    const R = 6371000;
+    const dLat = ((lat2 - lat1) * Math.PI) / 180;
+    const dLon = ((lon2 - lon1) * Math.PI) / 180;
+    const a =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos((lat1 * Math.PI) / 180) *
+            Math.cos((lat2 * Math.PI) / 180) *
+            Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+const RADIUS = 1000;
+
+// ── Sidebar UI pieces ──────────────────────────────────────────────────────
+const EmptyState = () => (
+    <div
+        style={{
+            background: "white",
+            borderRadius: "18px",
+            border: "2px dashed #e5d8c3",
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            padding: "40px 20px",
+            color: "#a78d63",
+            textAlign: "center",
+        }}
+    >
+        <img
+            src="/webgis/icons/kampu.png"
+            alt=""
+            style={{ width: "200px", opacity: 0.9, marginBottom: "16px" }}
+        />
+        <p style={{ margin: 0, fontSize: "15px", fontFamily: "Poppins, sans-serif" }}>
+            Klik peta atau ikon untuk melihat fasilitas dalam radius 1 km.
+        </p>
+    </div>
+);
+
+const CATEGORIES = [
+    { key: "wisata", icon: "/webgis/icons/wisata.png", label: "Destinasi Wisata" },
+    { key: "homestay", icon: "/webgis/icons/homestay.png", label: "Homestay" },
+    { key: "umkm", icon: "/webgis/icons/umkm.png", label: "UMKM" },
+    { key: "kawasan", icon: "/webgis/icons/adat.png", label: "Kawasan Adat" },
+];
+
+const FacilityCard = ({ icon, label, items }) => (
+    <div
+        style={{
+            background: "#ffffff",
+            borderRadius: "18px",
+            padding: "18px",
+            marginBottom: "16px",
+            border: "1px solid #eee4d7",
+            boxShadow: "0 4px 14px rgba(0,0,0,.06)",
+        }}
+    >
+        <div
+            style={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                marginBottom: "12px",
+            }}
+        >
+            <div
+                style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "10px",
+                    fontWeight: 600,
+                    fontSize: "15px",
+                    color: "#4b3427",
+                    fontFamily: "Poppins, sans-serif",
+                }}
+            >
+                <img src={icon} alt="" style={{ width: "24px", height: "24px", objectFit: "contain" }} />
+                <span>{label}</span>
+            </div>
+            <div
+                style={{
+                    width: "30px",
+                    height: "30px",
+                    borderRadius: "50%",
+                    background: "#d49a43",
+                    color: "white",
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    fontSize: "13px",
+                    fontWeight: 600,
+                    fontFamily: "Poppins, sans-serif",
+                }}
+            >
+                {items.length}
+            </div>
+        </div>
+        <div>
+            {items.length > 0 ? (
+                <ul style={{ margin: 0, paddingLeft: "20px" }}>
+                    {items.map((item, i) => (
+                        <li
+                            key={i}
+                            style={{
+                                fontSize: "14px",
+                                color: "#555",
+                                marginBottom: "6px",
+                                fontFamily: "Poppins, sans-serif",
+                            }}
+                        >
+                            {item.nama}
+                        </li>
+                    ))}
+                </ul>
+            ) : (
+                <p
+                    style={{
+                        color: "#999",
+                        fontStyle: "italic",
+                        margin: 0,
+                        fontSize: "14px",
+                        fontFamily: "Poppins, sans-serif",
+                    }}
+                >
+                    Tidak ada fasilitas.
+                </p>
+            )}
+        </div>
+    </div>
+);
+
+// ── Legend ─────────────────────────────────────────────────────────────────
+const Legend = () => (
+    <div
+        style={{
+            position: "absolute",
+            right: "20px",
+            bottom: "25px",
+            width: "220px",
+            background: "rgba(255,255,255,.96)",
+            borderRadius: "18px",
+            padding: "16px 18px",
+            boxShadow: "0 8px 24px rgba(0,0,0,.18)",
+            zIndex: 10,
+            fontFamily: "Poppins, sans-serif",
+        }}
+    >
+        <h3 style={{ margin: "0 0 12px", fontSize: "16px", color: "#4b3427" }}>LEGENDA</h3>
+
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "10px 0", fontSize: "14px", color: "#444" }}>
+            <div style={{ width: "16px", height: "16px", borderRadius: "50%", background: "#2b7cff", flexShrink: 0 }} />
+            <span>Lokasi Saat Ini</span>
+        </div>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "10px 0", fontSize: "14px", color: "#444" }}>
+            <div style={{ width: "16px", height: "16px", borderRadius: "50%", background: "#9b4dff", flexShrink: 0 }} />
+            <span>Lokasi Dipilih</span>
+        </div>
+
+        <hr style={{ border: "none", borderTop: "1px solid #ececec", margin: "12px 0" }} />
+
+        {CATEGORIES.map((c) => (
+            <div
+                key={c.key}
+                style={{ display: "flex", alignItems: "center", gap: "10px", margin: "10px 0", fontSize: "14px", color: "#444" }}
+            >
+                <img src={c.icon} alt={c.label} style={{ width: "22px", height: "22px", objectFit: "contain" }} />
+                <span>{c.label}</span>
+            </div>
+        ))}
+    </div>
+);
+
+// ── MapLibre popup CSS ─────────────────────────────────────────────────────
+const POPUP_STYLES = `
+.popup-card { position: relative; width: 360px; }
+.popup-bg { width: 100%; display: block; }
+.popup-content {
+    position: absolute; top: 100px; left: 70px; right: 30px; width: 170px;
+    font-family: 'Poppins', sans-serif; color: #5b4638;
+}
+.popup-content h2 { margin: 0 0 2px; font-size: 12px; font-weight: 700; color: #7d4ab8; line-height: 1.2; }
+.popup-value { margin: 0; font-size: 11px; line-height: 1.2; }
+.popup-content strong { display: block; margin-top: 4px; margin-bottom: 2px; font-size: 11px; font-weight: 600; }
+.maplibregl-popup-content {
+    background: transparent !important; padding: 0 !important;
+    box-shadow: none !important; border-radius: 0 !important;
+    pointer-events: none;
+}
+.maplibregl-popup-tip { display: none !important; }
+.maplibregl-popup { max-width: none !important; }
+.maplibregl-popup-close-button {
+    position: absolute !important; top: 4px !important; right: 4px !important;
+    font-size: 18px; font-weight: bold; color: #4b3427;
+    background: rgba(255,255,255,.8); border-radius: 50%;
+    width: 24px; height: 24px; line-height: 20px;
+    border: none; cursor: pointer; pointer-events: auto;
+    display: flex; align-items: center; justify-content: center;
+}
+`;
+
+// ── Page ───────────────────────────────────────────────────────────────────
+const Peta = ({ village }) => {
+    const mapDivRef = useRef(null);
+    const mapRef = useRef(null);
+    const analysisMarkerRef = useRef(null);
+    const dataRef = useRef({ wisata: null, homestay: null, umkm: null, kawasan: null });
+
+    const [facilities, setFacilities] = useState(null);
+
+    const calcFacilities = (center) => {
+        const { wisata, homestay, umkm, kawasan } = dataRef.current;
+        const result = { wisata: [], homestay: [], umkm: [], kawasan: [] };
+        const check = (data, key) =>
+            data?.features?.forEach((f) => {
+                const [lon, lat] = f.geometry.coordinates;
+                const d = haversine(center.lat, center.lng, lat, lon);
+                if (d <= RADIUS) result[key].push({ nama: f.properties.nama });
+            });
+        check(wisata, "wisata");
+        check(homestay, "homestay");
+        check(umkm, "umkm");
+        check(kawasan, "kawasan");
+        return result;
+    };
+
+    const handleReset = () => {
+        setFacilities(null);
+        analysisMarkerRef.current?.remove();
+        analysisMarkerRef.current = null;
+    };
+
+    useEffect(() => {
+        if (mapRef.current || !mapDivRef.current) return;
+
+        // Inject popup CSS
+        const styleEl = document.createElement("style");
+        styleEl.id = "peta-popup-styles";
+        styleEl.textContent = POPUP_STYLES;
+        document.head.appendChild(styleEl);
+
+        const map = new maplibregl.Map({
+            container: mapDivRef.current,
+            style: "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json",
+            center: [116.425, -8.274],
+            zoom: 12,
+        });
+        mapRef.current = map;
+        map.addControl(new maplibregl.NavigationControl(), "top-right");
+
+        // Surface style/tile failures instead of rendering a silent blank canvas
+        map.on("error", (e) => console.error("[peta] maplibre:", e?.error?.message || e));
+
+        // Keep the canvas in sync with its container (flex layout settles late)
+        const ro = new ResizeObserver(() => map.resize());
+        ro.observe(mapDivRef.current);
+
+        async function loadLayer(url, sourceId, layerId, iconName) {
+            const res = await fetch(url);
+            const data = await res.json();
+            map.addSource(sourceId, { type: "geojson", data });
+            map.addLayer({
+                id: layerId,
+                type: "symbol",
+                source: sourceId,
+                layout: {
+                    "icon-image": iconName,
+                    "icon-size": 0.034,
+                    "icon-allow-overlap": true,
+                    "text-field": ["get", "nama"],
+                    "text-font": ["Open Sans Regular"],
+                    "text-size": 11,
+                    "text-offset": [0, 1.5],
+                    "text-anchor": "top",
+                    "text-allow-overlap": false,
+                },
+                paint: {
+                    "text-color": "#3b2e2e",
+                    "text-halo-color": "#ffffff",
+                    "text-halo-width": 1.5,
+                },
+            });
+            return data;
+        }
+
+        let hoverPopup = null;
+        let clickedLayerId = null;
+
+        function wirePopup(layerId, cardImg, buildHTML) {
+            map.on("mouseenter", layerId, (e) => {
+                map.getCanvas().style.cursor = "pointer";
+                hoverPopup?.remove();
+                const p = e.features[0].properties;
+                hoverPopup = new maplibregl.Popup({
+                    closeButton: false,
+                    closeOnClick: false,
+                    closeOnMove: true,
+                    offset: 25,
+                })
+                    .setLngLat(e.features[0].geometry.coordinates)
+                    .setHTML(
+                        `<div class="popup-card"><img src="${cardImg}" class="popup-bg"><div class="popup-content">${buildHTML(p)}</div></div>`
+                    )
+                    .addTo(map);
+            });
+
+            map.on("mouseleave", layerId, () => {
+                map.getCanvas().style.cursor = "";
+                hoverPopup?.remove();
+                hoverPopup = null;
+            });
+
+            map.on("click", layerId, (e) => {
+                clickedLayerId = layerId;
+                hoverPopup?.remove();
+                hoverPopup = null;
+                const p = e.features[0].properties;
+                new maplibregl.Popup({ closeButton: true, closeOnClick: false, offset: 25 })
+                    .setLngLat(e.lngLat)
+                    .setHTML(
+                        `<div class="popup-card"><img src="${cardImg}" class="popup-bg"><div class="popup-content">${buildHTML(p)}</div></div>`
+                    )
+                    .addTo(map);
+            });
+        }
+
+        map.on("load", async () => {
+          try {
+            // Load marker icons
+            const [adatImg, homestayImg, umkmImg, wisataImg] = await Promise.all([
+                map.loadImage("/webgis/icons/adat.png"),
+                map.loadImage("/webgis/icons/homestay.png"),
+                map.loadImage("/webgis/icons/umkm.png"),
+                map.loadImage("/webgis/icons/wisata.png"),
+            ]);
+            map.addImage("adat-icon", adatImg.data);
+            map.addImage("homestay-icon", homestayImg.data);
+            map.addImage("umkm-icon", umkmImg.data);
+            map.addImage("wisata-icon", wisataImg.data);
+
+            // Village boundary
+            const delineaziRes = await fetch("/webgis/icons/shp desa bayan.geojson");
+            const delineasi = await delineaziRes.json();
+            map.addSource("delineasi", { type: "geojson", data: delineasi });
+            map.addLayer({ id: "delineasi-fill", type: "fill", source: "delineasi", paint: { "fill-color": "#c1cf9f", "fill-opacity": 0.25 } });
+            map.addLayer({ id: "delineasi-outline", type: "line", source: "delineasi", paint: { "line-color": "#477d32", "line-width": 2.5 } });
+
+            // Data layers
+            dataRef.current.wisata = await loadLayer("/webgis/geojson/wisata.geojson", "wisata", "wisata-layer", "wisata-icon");
+            dataRef.current.homestay = await loadLayer("/webgis/geojson/homestay.geojson", "homestay", "homestay-layer", "homestay-icon");
+            dataRef.current.umkm = await loadLayer("/webgis/geojson/umkm.geojson", "umkm", "umkm-layer", "umkm-icon");
+            dataRef.current.kawasan = await loadLayer("/webgis/geojson/kawasan-adat.geojson", "kawasan", "kawasan-layer", "adat-icon");
+
+            // Popups
+            wirePopup("wisata-layer", "/webgis/icons/cardwisata.png", (p) => `
+                <h2>${p.nama}</h2>
+                <strong>Jam Operasional</strong><div class="popup-value">${p.deskripsi ?? "-"}</div>
+                <strong>Kontak</strong><div class="popup-value">${p.Narahubung ?? "-"}</div>
+            `);
+            wirePopup("homestay-layer", "/webgis/icons/cardhomestay.png", (p) => `
+                <h2>${p.nama}</h2>
+                <strong>Nama Pemilik</strong><div class="popup-value">${p["Nama Pemilik"] ?? "-"}</div>
+                <strong>Jumlah Kamar</strong><div class="popup-value">${p["Jumlah Kamar"] ?? "-"}</div>
+                <strong>Kontak</strong><div class="popup-value">${p.Kontak ?? "-"}</div>
+            `);
+            wirePopup("umkm-layer", "/webgis/icons/cardumkm.png", (p) => `
+                <h2>${p.nama}</h2>
+                <strong>Pemilik</strong><div class="popup-value">${p.Pemilik ?? "-"}</div>
+                <strong>Jenis Usaha</strong><div class="popup-value">${p.Jenis ?? "-"}</div>
+                <strong>Deskripsi</strong><div class="popup-value">${p.Deskripsi ?? "-"}</div>
+                <strong>Jam Operasional</strong><div class="popup-value">${p["Jam Operasional"] ?? "-"}</div>
+                <strong>Kontak</strong><div class="popup-value">${p.Kontak ?? "-"}</div>
+            `);
+            wirePopup("kawasan-layer", "/webgis/icons/cardadat.png", (p) => `
+                <h2>${p.nama}</h2>
+                <strong>Deskripsi</strong><div class="popup-value">${p.Deskripsi ?? "-"}</div>
+            `);
+
+            // Map click → radius analysis (skip when clicking on a feature icon)
+            const ICON_LAYERS = ["wisata-layer", "homestay-layer", "umkm-layer", "kawasan-layer"];
+            map.on("click", (e) => {
+                if (clickedLayerId) {
+                    clickedLayerId = null;
+                    return;
+                }
+                const hit = map.queryRenderedFeatures(e.point, { layers: ICON_LAYERS });
+                if (hit.length > 0) return;
+
+                analysisMarkerRef.current?.remove();
+                analysisMarkerRef.current = new maplibregl.Marker({ color: "#6a4fb3" })
+                    .setLngLat(e.lngLat)
+                    .addTo(map);
+                setFacilities(calcFacilities({ lat: e.lngLat.lat, lng: e.lngLat.lng }));
+            });
+
+            // Geolocation
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition((pos) => {
+                    const loc = { lng: pos.coords.longitude, lat: pos.coords.latitude };
+                    map.flyTo({ center: [loc.lng, loc.lat], zoom: 15 });
+                    new maplibregl.Marker({ color: "#2563eb" })
+                        .setLngLat([loc.lng, loc.lat])
+                        .addTo(map);
+                    setFacilities(calcFacilities(loc));
+                });
+            }
+          } catch (err) {
+            console.error("[peta] layer setup failed:", err);
+          }
+        });
+
+        return () => {
+            ro.disconnect();
+            map.remove();
+            mapRef.current = null;
+            document.getElementById("peta-popup-styles")?.remove();
+        };
+    }, []);
+
+    return (
+        <div className="flex h-screen flex-col overflow-hidden bg-white" style={{ fontFamily: "Poppins, sans-serif" }}>
+            <Head title={`Peta — ${village?.name || "Desa"}`}>
+                <meta name="description" content={`Peta interaktif ${village?.name || "desa"} — wisata, homestay, UMKM, kawasan adat.`} />
+            </Head>
+
+            <Navbar village={village} active="Peta" compact />
+
+            {/* Offset the fixed compact bar so the map gets the rest of the viewport */}
+            <div className="flex flex-1 overflow-hidden" style={{ paddingTop: `${NAVBAR_COMPACT_H}px` }}>
+                {/* ── Sidebar ── */}
+                <aside
+                    style={{
+                        width: "360px",
+                        flexShrink: 0,
+                        background: "#F8F1E4",
+                        borderRight: "1px solid #e8dfd0",
+                        display: "flex",
+                        flexDirection: "column",
+                        overflowY: "auto",
+                    }}
+                >
+                    {/* Header */}
+                    <div style={{ padding: "28px 28px 20px" }}>
+                        <p
+                            style={{
+                                margin: 0,
+                                fontSize: "11px",
+                                letterSpacing: "2px",
+                                color: "#8b7355",
+                                textTransform: "uppercase",
+                                fontWeight: 500,
+                            }}
+                        >
+                            Lembaran Bayan 2026
+                        </p>
+                        <h1 style={{ margin: "8px 0 6px", fontSize: "28px", color: "#4b3427", fontWeight: 700 }}>
+                            {village?.name || "Gumi Bayan"}
+                        </h1>
+                        <p style={{ margin: 0, fontSize: "14px", color: "#b0a090", lineHeight: 1.6 }}>
+                            Klik ikon pada peta untuk melihat detail, atau klik sembarang titik untuk analisis fasilitas terdekat.
+                        </p>
+
+                        {facilities && (
+                            <button
+                                onClick={handleReset}
+                                style={{
+                                    marginTop: "16px",
+                                    width: "100%",
+                                    background: "#9e63a2",
+                                    color: "white",
+                                    border: "none",
+                                    borderRadius: "12px",
+                                    padding: "12px 16px",
+                                    fontFamily: "Poppins, sans-serif",
+                                    fontSize: "14px",
+                                    fontWeight: 600,
+                                    cursor: "pointer",
+                                }}
+                            >
+                                ↺ Reset
+                            </button>
+                        )}
+                    </div>
+
+                    {/* Body */}
+                    <div style={{ padding: "0 28px 28px", flex: 1 }}>
+                        {facilities ? (
+                            <>
+                                <p
+                                    style={{
+                                        fontWeight: 700,
+                                        fontSize: "20px",
+                                        color: "#4b3427",
+                                        marginBottom: "16px",
+                                    }}
+                                >
+                                    Fasilitas dalam Radius 1 km
+                                </p>
+                                {CATEGORIES.map((c) => (
+                                    <FacilityCard
+                                        key={c.key}
+                                        icon={c.icon}
+                                        label={c.label}
+                                        items={facilities[c.key]}
+                                    />
+                                ))}
+                            </>
+                        ) : (
+                            <EmptyState />
+                        )}
+                    </div>
+                </aside>
+
+                {/* ── Map ── */}
+                <div className="relative flex-1">
+                    <div ref={mapDivRef} style={{ position: "absolute", inset: 0 }} />
+                    <Legend />
+                </div>
+            </div>
+        </div>
+    );
+};
+
+export default Peta;
