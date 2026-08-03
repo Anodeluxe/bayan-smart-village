@@ -60,6 +60,13 @@
     --font-publica:   'Publica Sans Round', ui-sans-serif, sans-serif;
     --font-beautique: 'Beautique Display', ui-serif, serif;
 
+    /* Figma "Bayan Senaru Website" landing page type stack (Village/Home only).
+       No license for the real files yet — these fall back to close system
+       stacks until real @font-face files are added for these family names. */
+    --font-beautique: 'Beautique Display', ui-serif, Georgia, serif;
+    --font-okemo: 'okemo', 'Beautique Display', ui-serif, Georgia, serif;
+    --font-publica: 'Publica Sans Round', ui-sans-serif, system-ui, sans-serif;
+
     /* Color — warm stone family */
     --color-sand: oklch(0.93 0.018 83); /* #EFE9DD page background */
     --color-sand-deep: oklch(0.89 0.02 82); /* recessed bands */

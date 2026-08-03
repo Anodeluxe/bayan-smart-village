@@ -82,6 +82,48 @@ class VillagePageController extends Controller
             ->orderBy('sort_order')
             ->get(['id', 'label', 'url', 'icon']);
 
+        // Featured SMEs for the home-page UMKM carousel (with offers for the modal)
+        $featuredSmes = Sme::whereHas('community', function ($q) use ($village) {
+            $q->where('village_id', $village->id);
+        })
+            ->where('is_active', true)
+            ->with([
+                'community',
+                'place',
+                'offers' => function ($query) {
+                    $query->where('is_active', true)->latest();
+                },
+            ])
+            ->orderBy('is_verified', 'desc')
+            ->orderBy('name')
+            ->take(8)
+            ->get()
+            ->map(function ($sme) {
+                return [
+                    'id' => $sme->id,
+                    'name' => $sme->name,
+                    'slug' => $sme->slug,
+                    'description' => $sme->description,
+                    'logo_url' => $sme->logo_url,
+                    'owner_name' => $sme->owner_name,
+                    'contact_phone' => $sme->contact_phone,
+                    'business_hours' => $sme->business_hours,
+                    'place' => $sme->place ? ['name' => $sme->place->name] : null,
+                    'community' => $sme->community ? ['name' => $sme->community->name] : null,
+                    'offers' => $sme->offers->map(fn($o) => [
+                        'id' => $o->id,
+                        'name' => $o->name,
+                        'slug' => $o->slug,
+                        'short_description' => $o->short_description,
+                        'description' => $o->description,
+                        'price' => $o->price,
+                        'price_range_min' => $o->price_range_min,
+                        'price_range_max' => $o->price_range_max,
+                        'primary_image_url' => $o->primary_image_url,
+                    ]),
+                ];
+            });
+
         return Inertia::render('Village/Home', [
             'village' => [
                 'id' => $village->id,
@@ -98,7 +140,8 @@ class VillagePageController extends Controller
                 'established_at' => $village->established_at,
                 'settings' => $village->settings,
             ],
-            'featuredPlaces' => $featuredPlaces, // Places categorized by service/product type
+            'featuredPlaces' => $featuredPlaces,
+            'featuredSmes' => $featuredSmes,
             'featuredImages' => $featuredImages,
             'socialLinks' => $socialLinks,
             // Additional context for frontend
@@ -504,7 +547,7 @@ class VillagePageController extends Controller
                 'community',
                 'place',
                 'offers' => function ($query) {
-                    $query->where('is_active', true)->take(3);
+                    $query->where('is_active', true)->latest();
                 },
             ]);
 
@@ -601,6 +644,17 @@ class VillagePageController extends Controller
         return Inertia::render('Village/SMEs/Show', [
             'village' => $village,
             'sme' => $sme,
+        ]);
+    }
+
+    public function peta(Request $request)
+    {
+        $village = $request->attributes->get('village');
+
+        abort_if(! $village, 404);
+
+        return Inertia::render('Village/Peta', [
+            'village' => $village,
         ]);
     }
 }
