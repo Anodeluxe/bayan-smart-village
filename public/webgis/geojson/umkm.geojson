@@ -1,0 +1,20 @@
+{
+"type": "FeatureCollection",
+"name": "UMKM",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "nama": "Warung Pencok Inaq En", "Pemilik": "Inaq En", "Deskripsi": "Warung Makan", "Jenis": "Produk", "Kontak": "-", "Jam Operasional": "08.00-18.00" }, "geometry": { "type": "Point", "coordinates": [ 116.4265838, -8.267187 ] } },
+{ "type": "Feature", "properties": { "nama": "BAYANTA", "Pemilik": "-", "Deskripsi": "Toko dan Percetakan", "Jenis": "Produk", "Kontak": "0877-7209-7795", "Jam Operasional": "08.30-17.00" }, "geometry": { "type": "Point", "coordinates": [ 116.4256316, -8.2714963 ] } },
+{ "type": "Feature", "properties": { "nama": "Kopi Rujak Bayan khas Sasak Lombok", "Pemilik": "Denda Sundari ", "Deskripsi": "UMKM Kopi khas Bayan", "Jenis": "Produk", "Kontak": "081883420402", "Jam Operasional": "online" }, "geometry": { "type": "Point", "coordinates": [ 116.4274219, -8.2685455 ] } },
+{ "type": "Feature", "properties": { "nama": "Warung N'D (Bu Agum) - Bayan Village Catering", "Pemilik": "Inaq Agum ", "Deskripsi": "UMKM Catering Rumahan", "Jenis": "Produk", "Kontak": "0877-6308-6920", "Jam Operasional": "07.00-15.00" }, "geometry": { "type": "Point", "coordinates": [ 116.4263786, -8.2693534 ] } },
+{ "type": "Feature", "properties": { "nama": "Kopi Lereng Setampol", "Pemilik": "-", "Deskripsi": "UMKM Kopi", "Jenis": "Produk", "Kontak": "0823-4145-8570", "Jam Operasional": "24 Jam" }, "geometry": { "type": "Point", "coordinates": [ 116.424532, -8.2718522 ] } },
+{ "type": "Feature", "properties": { "nama": "Adi UD Coffe Rinjani", "Pemilik": "-", "Deskripsi": "UMKM Kopi", "Jenis": "Produk", "Kontak": "0852-3806-6401", "Jam Operasional": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4254076, -8.2716773 ] } },
+{ "type": "Feature", "properties": { "nama": "Perpustakaan Adat Bayan", "Pemilik": "-", "Deskripsi": "Perpustakaan lokal", "Jenis": "Produk", "Kontak": " 0823-3921-0382\n", "Jam Operasional": "09.00-17.00" }, "geometry": { "type": "Point", "coordinates": [ 116.4250182, -8.2761582 ] } },
+{ "type": "Feature", "properties": { "nama": "Warung Ibu Dede", "Pemilik": "Inaq Dede", "Deskripsi": "Warung Makan", "Jenis": "Produk", "Kontak": "081917901440", "Jam Operasional": "07.00-20.00" }, "geometry": { "type": "Point", "coordinates": [ 116.4258468, -8.2657812 ] } },
+{ "type": "Feature", "properties": { "nama": "Waroeng Sabang Rinjani", "Pemilik": "-", "Deskripsi": "Warung Makan", "Jenis": "Produk", "Kontak": " 0859-5978-4441", "Jam Operasional": "07.00-12.00" }, "geometry": { "type": "Point", "coordinates": [ 116.4253415, -8.2725735 ] } },
+{ "type": "Feature", "properties": { "nama": "Sanggar Tenun 'Jajaq Bayan'", "Pemilik": "Raden Epta", "Deskripsi": "UMKM tenun khas Bayan", "Jenis": "Produk", "Kontak": "081907152407", "Jam Operasional": "07.00 - 17.00" }, "geometry": { "type": "Point", "coordinates": [ 116.4263855, -8.2690688 ] } },
+{ "type": "Feature", "properties": { "nama": "Merti Tenun - Artshop Tenun & Souvenir Lombok", "Pemilik": "Pak Merti", "Deskripsi": "UMKM tenun khas Bayan", "Jenis": "Produk", "Kontak": "082341653148", "Jam Operasional": "07.00 - 19.00" }, "geometry": { "type": "Point", "coordinates": [ 116.4265733, -8.2668431 ] } },
+{ "type": "Feature", "properties": { "nama": "BAYANNESIA", "Pemilik": "Raden Riko", "Deskripsi": "UMKM Kerajinan", "Jenis": "Produk", "Kontak": "087892730875", "Jam Operasional": "08.00-23.00" }, "geometry": { "type": "Point", "coordinates": [ 116.426429, -8.2672103 ] } },
+{ "type": "Feature", "properties": { "nama": "Fetung bayan", "Pemilik": "Denda Marni", "Deskripsi": "UMKM tenun", "Jenis": "Produk", "Kontak": " 0878-6455-1068", "Jam Operasional": "07.00-19.00" }, "geometry": { "type": "Point", "coordinates": [ 116.4261921, -8.2668508 ] } }
+]
+}

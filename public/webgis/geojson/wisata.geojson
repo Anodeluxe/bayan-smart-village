@@ -1,0 +1,11 @@
+{
+"type": "FeatureCollection",
+"name": "Destinasi Wisata",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "nama": "Rinjani Fun Adventure (Tour & Trekking Provider)", "deskripsi": "Buka 24 Jam", "Narahubung": "08175792178" }, "geometry": { "type": "Point", "coordinates": [ 116.4232013, -8.2801161 ] } },
+{ "type": "Feature", "properties": { "nama": "Pemandian Mandala", "deskripsi": "08.00-17.00", "Narahubung": "085944280840" }, "geometry": { "type": "Point", "coordinates": [ 116.4262414, -8.2777477 ] } },
+{ "type": "Feature", "properties": { "nama": "paket wisata desa budaya bayan", "deskripsi": "Buka 24 Jam", "Narahubung": "082339210382" }, "geometry": { "type": "Point", "coordinates": [ 116.426834, -8.2726247 ] } },
+{ "type": "Feature", "properties": { "nama": "SUNSET POINT SABANGCAMP RESTAURANT", "deskripsi": "Buka 24 Jam", "Narahubung": "087865455185" }, "geometry": { "type": "Point", "coordinates": [ 116.4179643, -8.2918652 ] } }
+]
+}

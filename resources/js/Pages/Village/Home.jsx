@@ -52,13 +52,30 @@ import GALLERY_IMG_5 from "@/assets/landing/gallery-5.jpg";
 import GALLERY_IMG_6 from "@/assets/landing/gallery-6.jpg";
 
 /* --------------------------- Literal Figma assets -------------------------- */
+// Galeri collage, laid out exactly as in the Figma frame. Every number is a
+// percentage of a 1324x936 stage: `left`/`top` are the card's UN-rotated
+// top-left corner, `w` its width, `ar` its aspect ratio (w/h), `z` its stacking
+// order (the two centre photos sit on top of their neighbours). Rotation is
+// kept out of `transform` shorthand and passed as a --rot custom property so
+// the card can straighten itself on hover.
+//
+// g3 is stored as rotate 3.13 + mirrorX. Figma writes the same transform as
+// rotate(-176.87deg) scaleY(-1), which reduces to rotate(3.13deg) scaleX(-1);
+// the reduced form is used so hovering straightens it instead of flipping it
+// upside down.
 const GALLERY_IMAGES = [
-    { id: "g1", image_url: GALLERY_IMG_1, rotate: -10.76, flip: false, caption: "Suasana desa" },
-    { id: "g2", image_url: GALLERY_IMG_2, rotate: -1.14, flip: false, caption: "Pesisir Lombok Utara" },
-    { id: "g3", image_url: GALLERY_IMG_3, rotate: -176.87, flip: true, caption: "Lanskap perbukitan" },
-    { id: "g4", image_url: GALLERY_IMG_4, rotate: 3.56, flip: false, caption: "Jalur menuju desa" },
-    { id: "g5", image_url: GALLERY_IMG_5, rotate: 0, flip: false, caption: "Kegiatan warga" },
-    { id: "g6", image_url: GALLERY_IMG_6, rotate: -5.42, flip: false, caption: "Pemandangan dari ketinggian" },
+    { id: "g1", image_url: GALLERY_IMG_1, caption: "Suasana desa",
+      left: 17.89, top: 22.92, w: 22.0, ar: 1.55, rotate: -10.76, z: 1 },
+    { id: "g2", image_url: GALLERY_IMG_2, caption: "Pesisir Lombok Utara",
+      left: 37.73, top: 11.12, w: 23.4, ar: 1.25, rotate: -1.14, z: 2 },
+    { id: "g3", image_url: GALLERY_IMG_3, caption: "Lanskap perbukitan",
+      left: 62.63, top: 23.43, w: 23.6, ar: 1.56, rotate: 3.13, mirrorX: true, z: 1 },
+    { id: "g4", image_url: GALLERY_IMG_4, caption: "Jalur menuju desa",
+      left: 19.16, top: 59.27, w: 22.7, ar: 1.47, rotate: 3.56, z: 1 },
+    { id: "g5", image_url: GALLERY_IMG_5, caption: "Kegiatan warga",
+      left: 38.69, top: 66.81, w: 26.4, ar: 1.48, rotate: 0, z: 2 },
+    { id: "g6", image_url: GALLERY_IMG_6, caption: "Pemandangan dari ketinggian",
+      left: 64.59, top: 60.34, w: 22.4, ar: 1.34, rotate: -5.42, z: 1 },
 ];
 
 const mapsUrl = (village) =>
@@ -328,14 +345,18 @@ const WilayahSection = ({ village, placeStats }) => {
 /* ----------------------------------- UMKM ------------------------------------ */
 const UmkmCarousel = ({ smes, village, onSelectSme }) => {
     const name = village?.name || "Desa";
-    const [perView, setPerView] = useState(4);
+    // Gap lives in state alongside perView so the card-width math below can
+    // subtract it exactly — a `gap-5 md:gap-6` class alone can't be measured.
+    const [{ perView, gap }, setLayout] = useState({ perView: 4, gap: 24 });
     const [page, setPage] = useState(0);
     const reduce = useReducedMotion();
 
     useEffect(() => {
         const calc = () => {
             const w = window.innerWidth;
-            setPerView(w >= 1024 ? 4 : w >= 640 ? 2 : 1);
+            if (w >= 1024) setLayout({ perView: 4, gap: 24 });
+            else if (w >= 640) setLayout({ perView: 2, gap: 20 });
+            else setLayout({ perView: 1, gap: 20 });
         };
         calc();
         window.addEventListener("resize", calc);
@@ -357,6 +378,22 @@ const UmkmCarousel = ({ smes, village, onSelectSme }) => {
     const next = () => setPage((p) => (p + 1) % totalPages);
     const prev = () => setPage((p) => (p - 1 + totalPages) % totalPages);
 
+    // Fixed width rather than flex-1, so a partial last page (one SME + the
+    // CTA) keeps the same card size instead of stretching to fill the row.
+    const cardStyle = {
+        width: `calc((100% - ${(perView - 1) * gap}px) / ${perView})`,
+        flexGrow: 0,
+        flexShrink: 0,
+    };
+
+    // Image is a fixed 4:3 of a fixed width, and the text block is a fixed
+    // height with clamped title/description — so every card is identical and
+    // the section height never jumps between pages.
+    const bodyClass = "h-[172px] p-5";
+
+    // Must match the `px-4` bleed on the clipping wrapper below (1rem = 16px).
+    const BLEED = 16;
+
     return (
         <section id="umkm" className="relative scroll-mt-20 overflow-hidden bg-white py-20 md:py-28">
             <GoldBlur className="-left-32 bottom-0 h-[600px] w-[600px]" />
@@ -371,27 +408,37 @@ const UmkmCarousel = ({ smes, village, onSelectSme }) => {
                     </Button>
                 </div>
 
-                {/* Slide track */}
-                <div className="mt-10 overflow-hidden">
+                {/* Slide track — the negative margin + padding pair gives the
+                    cards' drop shadows room inside `overflow-hidden` while
+                    keeping them flush with the Container's edges. That widened
+                    clip window would otherwise expose the next slide's leading
+                    edge, so each slide carries a matching gutter and the
+                    translate adds that gutter back per page. */}
+                <div className="-mx-4 mt-6 overflow-hidden px-4 py-4">
                     <div
-                        className="flex transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                        className="flex items-start transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
                         style={{
-                            transform: `translateX(-${page * 100}%)`,
+                            transform: `translateX(calc(-${page * 100}% - ${page * BLEED * 2}px))`,
                             ...(reduce ? { transition: "none" } : {}),
                         }}
                     >
                         {groups.map((group, gi) => (
-                            <div key={gi} className="flex w-full shrink-0 gap-5 md:gap-6">
+                            <div
+                                key={gi}
+                                className="flex w-full shrink-0 items-start"
+                                style={{ gap: `${gap}px`, marginRight: `${BLEED * 2}px` }}
+                            >
                                 {group.map((item) =>
                                     item.__cta ? (
                                         /* ── "See all" CTA card ── */
                                         <Link
                                             key="__cta"
                                             href="/smes"
-                                            className="group flex flex-1 flex-col overflow-hidden rounded-[1.25rem] bg-neutral-900 shadow-[1.3px_1.3px_6.5px_rgba(0,0,0,0.15)] transition-shadow hover:shadow-[2px_2px_14px_rgba(0,0,0,0.25)]"
+                                            style={cardStyle}
+                                            className="group flex flex-col overflow-hidden rounded-[1.25rem] bg-neutral-900 shadow-[1.3px_1.3px_6.5px_rgba(0,0,0,0.15)] transition-shadow hover:shadow-[2px_2px_14px_rgba(0,0,0,0.25)]"
                                         >
                                             {/* Mirror 4:3 image area */}
-                                            <div className="flex aspect-[4/3] items-center justify-center bg-neutral-800">
+                                            <div className="flex aspect-[4/3] w-full items-center justify-center bg-neutral-800">
                                                 <ArrowRight
                                                     size={52}
                                                     weight="bold"
@@ -399,10 +446,10 @@ const UmkmCarousel = ({ smes, village, onSelectSme }) => {
                                                 />
                                             </div>
                                             {/* Mirror text area */}
-                                            <div className="p-5">
+                                            <div className={bodyClass}>
                                                 <SwashHeading
                                                     as="span"
-                                                    className="block text-xl text-white"
+                                                    className="line-clamp-2 block text-xl text-white"
                                                 >
                                                     Lihat Semua UMKM
                                                 </SwashHeading>
@@ -417,7 +464,8 @@ const UmkmCarousel = ({ smes, village, onSelectSme }) => {
                                             key={item.id}
                                             type="button"
                                             onClick={() => onSelectSme(item)}
-                                            className="group flex flex-1 cursor-pointer flex-col overflow-hidden rounded-[1.25rem] border border-black/5 bg-white text-left shadow-[1.3px_1.3px_6.5px_rgba(0,0,0,0.15)] transition-shadow hover:shadow-[2px_2px_12px_rgba(0,0,0,0.2)]"
+                                            style={cardStyle}
+                                            className="group flex cursor-pointer flex-col overflow-hidden rounded-[1.25rem] border border-black/5 bg-white text-left shadow-[1.3px_1.3px_6.5px_rgba(0,0,0,0.15)] transition-shadow hover:shadow-[2px_2px_12px_rgba(0,0,0,0.2)]"
                                         >
                                             <div className="aspect-[4/3] w-full overflow-hidden bg-neutral-100">
                                                 <img
@@ -426,8 +474,8 @@ const UmkmCarousel = ({ smes, village, onSelectSme }) => {
                                                     className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
                                                 />
                                             </div>
-                                            <div className="p-5">
-                                                <SwashHeading as="h3" className="text-xl">
+                                            <div className={bodyClass}>
+                                                <SwashHeading as="h3" className="line-clamp-2 text-xl">
                                                     {item.name}
                                                 </SwashHeading>
                                                 {item.description && (
@@ -474,55 +522,104 @@ const UmkmCarousel = ({ smes, village, onSelectSme }) => {
 };
 
 /* -------------------------------- Galeri Desa --------------------------------- */
+// One polaroid. `--rot` comes from the positioning wrapper so that hovering the
+// card can override it locally and straighten the photo.
+const GalleryPhoto = ({ image, onClick }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        aria-label={`Perbesar foto: ${image.caption}`}
+        className="group relative block w-full origin-center overflow-hidden border-8 border-white bg-sand shadow-[1px_1px_4px_rgba(0,0,0,0.25)] transition-[transform,translate,box-shadow] duration-300 hover:z-10 hover:-translate-y-1 hover:shadow-[2px_6px_18px_rgba(0,0,0,0.28)] hover:[--rot:0deg]"
+        style={{
+            aspectRatio: image.ar,
+            transform: `rotate(var(--rot,0deg))${image.mirrorX ? " scaleX(-1)" : ""}`,
+        }}
+    >
+        <img
+            src={image.image_url}
+            alt={image.caption}
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
+        />
+    </button>
+);
+
+// `collage` sizes the title in cqw so it tracks the stage exactly as in Figma;
+// the stacked fallback has no query container, so it uses plain breakpoints.
+const GalleryHeading = ({ name, collage = false, className = "", style }) => (
+    <div
+        className={`flex flex-col items-center text-center ${collage ? "gap-3" : "gap-4"} ${className}`}
+        style={style}
+    >
+        <SwashHeading
+            className={collage ? "tracking-tight" : "text-[42px] leading-[1.02] tracking-tight sm:text-[56px]"}
+            style={collage ? { fontSize: "4.67cqw", lineHeight: 1.0 } : undefined}
+        >
+            {`Galeri ${name}`}
+        </SwashHeading>
+        <div className="pointer-events-auto">
+            <Button href="/gallery" variant="ink">
+                {`Buka Galeri ${name}`}
+            </Button>
+        </div>
+    </div>
+);
+
 const GallerySection = ({ village, onOpen }) => {
     const name = village?.name || "Desa";
 
     return (
         <section id="galeri" className="relative scroll-mt-20 overflow-hidden bg-neutral-50 py-20 md:py-28">
             <GoldBlur className="right-1/4 -top-24 h-[500px] w-[500px]" />
-            <Container className="relative flex flex-col items-center text-center">
-                <SwashHeading className="text-[42px] leading-[1.02] tracking-tight sm:text-[64px] lg:text-[82px]">
-                    {`Galeri ${name}`}
-                </SwashHeading>
-                <p className="mt-4 max-w-[60ch] font-publica text-base leading-relaxed text-neutral-600 md:text-lg">
-                    Sekilas suasana, wajah, dan tempat yang membentuk keseharian desa.
-                </p>
-
-                <div className="mt-8">
-                    <Button href="/gallery" variant="ink">
-                        {`Buka Galeri ${name}`}
-                    </Button>
-                </div>
-
+            <Container className="relative">
+                {/* ── Figma collage (lg+) — photos absolutely placed around the title ── */}
                 <Reveal
                     stagger
-                    className="mt-14 flex flex-wrap items-start justify-center gap-x-6 gap-y-10 px-4"
+                    className="relative hidden aspect-[1324/936] w-full lg:block"
+                    style={{ containerType: "inline-size" }}
                 >
                     {GALLERY_IMAGES.map((image, i) => (
                         <RevealItem
                             key={image.id}
-                            className="w-[42%] shrink-0 sm:w-[26%] lg:w-[220px]"
+                            className="absolute"
+                            style={{
+                                left: `${image.left}%`,
+                                top: `${image.top}%`,
+                                width: `${image.w}%`,
+                                zIndex: image.z,
+                                "--rot": `${image.rotate}deg`,
+                            }}
                         >
-                            <button
-                                type="button"
-                                onClick={() => onOpen(i)}
-                                className="group block w-full origin-center overflow-hidden border-8 border-white bg-white shadow-[1px_1px_4px_rgba(0,0,0,0.25)] transition-transform duration-300 hover:z-10 hover:-translate-y-1 hover:!rotate-0"
-                                style={{
-                                    transform: `rotate(${image.rotate}deg)${image.flip ? " scaleY(-1)" : ""}`,
-                                }}
-                            >
-                                <span className="block aspect-square overflow-hidden bg-sand">
-                                    <img
-                                        src={image.image_url}
-                                        alt={image.caption}
-                                        loading="lazy"
-                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.05]"
-                                    />
-                                </span>
-                            </button>
+                            <GalleryPhoto image={image} onClick={() => onOpen(i)} />
                         </RevealItem>
                     ))}
+
+                    <GalleryHeading
+                        name={name}
+                        collage
+                        className="pointer-events-none absolute inset-x-0 z-[3]"
+                        style={{ top: "52%", transform: "translateY(-50%)" }}
+                    />
                 </Reveal>
+
+                {/* ── Stacked fallback below lg, where the collage would be unreadable ── */}
+                <div className="lg:hidden">
+                    <GalleryHeading name={name} />
+                    <Reveal
+                        stagger
+                        className="mt-14 flex flex-wrap items-start justify-center gap-x-6 gap-y-10 px-4"
+                    >
+                        {GALLERY_IMAGES.map((image, i) => (
+                            <RevealItem
+                                key={image.id}
+                                className="w-[46%] shrink-0 sm:w-[30%]"
+                                style={{ "--rot": `${image.rotate}deg` }}
+                            >
+                                <GalleryPhoto image={image} onClick={() => onOpen(i)} />
+                            </RevealItem>
+                        ))}
+                    </Reveal>
+                </div>
             </Container>
         </section>
     );

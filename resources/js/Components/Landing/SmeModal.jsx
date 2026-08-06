@@ -1,6 +1,8 @@
 // resources/js/Components/Landing/SmeModal.jsx
 // Shared popup — used on the UMKM index page (quick preview) and the home
-// page UMKM carousel. Shows the SME hero image + product carousel.
+// page UMKM carousel. Layout follows the Figma popup: a tall hero photo with
+// the business name + "phone | owner" bottom-left and location / price range /
+// opening hours bottom-right, over a product carousel with large chevrons.
 import { useRef } from "react";
 import { Link } from "@inertiajs/react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -27,14 +29,29 @@ export const getPriceRange = (offers) => {
     return `Rp. ${formatRp(min)} – Rp. ${formatRp(max)}`;
 };
 
+// `business_hours` is a JSON column, so it arrives as either a parsed object or
+// a raw string. It may hold a flat { open, close } or a per-day map; take the
+// first day that has both. Indonesian convention writes times with dots.
 export const getHours = (businessHours) => {
     if (!businessHours) return null;
-    const h =
-        typeof businessHours === "string"
-            ? JSON.parse(businessHours)
-            : businessHours;
-    if (h?.open && h?.close) return `${h.open} - ${h.close}`;
-    return null;
+
+    let h = businessHours;
+    if (typeof h === "string") {
+        try {
+            h = JSON.parse(h);
+        } catch {
+            return null;
+        }
+    }
+    if (!h || typeof h !== "object") return null;
+
+    const pair =
+        h.open && h.close
+            ? h
+            : Object.values(h).find((v) => v && v.open && v.close);
+
+    if (!pair) return null;
+    return `${pair.open} - ${pair.close}`.replace(/:/g, ".");
 };
 
 const SmeModal = ({ sme, onClose }) => {
@@ -46,13 +63,12 @@ const SmeModal = ({ sme, onClose }) => {
     const priceRange = getPriceRange(offers);
     const hours = getHours(sme.business_hours);
     const placeName = sme.place?.name || sme.community?.name;
+    const contactLine = [sme.contact_phone, sme.owner_name]
+        .filter(Boolean)
+        .join("  |  ");
 
-    const scroll = (dir) => {
-        carouselRef.current?.scrollBy({
-            left: dir * (216 + 16),
-            behavior: "smooth",
-        });
-    };
+    const scroll = (dir) =>
+        carouselRef.current?.scrollBy({ left: dir * 216, behavior: "smooth" });
 
     return (
         <motion.div
@@ -70,66 +86,68 @@ const SmeModal = ({ sme, onClose }) => {
 
             {/* Card */}
             <motion.div
-                className="relative z-10 w-full max-w-[880px] overflow-hidden rounded-[2rem] bg-white shadow-[0_32px_80px_rgba(0,0,0,0.40)] md:rounded-[2.5rem]"
+                role="dialog"
+                aria-modal="true"
+                aria-label={sme.name}
+                className="relative z-10 max-h-[92dvh] w-full max-w-[960px] overflow-y-auto overflow-x-hidden rounded-[1.75rem] bg-white shadow-[0_32px_80px_rgba(0,0,0,0.40)] md:rounded-[2.25rem]"
                 initial={reduce ? false : { opacity: 0, scale: 0.96, y: 28 }}
                 animate={{ opacity: 1, scale: 1, y: 0 }}
                 exit={{ opacity: 0, scale: 0.95, y: 20 }}
                 transition={springHero}
             >
-                {/* ── Hero image ── */}
-                <div className="relative h-[240px] sm:h-[300px]">
+                {/* ── Hero ── */}
+                <div className="relative h-[300px] sm:h-[380px]">
                     <img
                         src={heroImage}
                         alt={sme.name}
                         className="h-full w-full object-cover"
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/10" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/10" />
 
-                    {/* Close */}
                     <button
                         type="button"
                         onClick={onClose}
                         aria-label="Tutup"
-                        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-black/30 text-white backdrop-blur-sm transition-colors hover:bg-black/55"
+                        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-black/35 text-white backdrop-blur-sm transition-colors hover:bg-black/60"
                     >
                         <X size={17} weight="bold" />
                     </button>
 
-                    {/* Top-right meta */}
-                    {(placeName || priceRange || hours) && (
-                        <div className="absolute right-5 top-14 space-y-0.5 text-right sm:right-16 sm:top-5">
-                            {placeName && (
-                                <p className="text-[11px] font-semibold uppercase tracking-widest text-white/70">
-                                    {placeName}
-                                </p>
-                            )}
-                            {priceRange && (
-                                <p className="font-sans text-sm font-semibold text-white">
-                                    {priceRange}
-                                </p>
-                            )}
-                            {hours && (
-                                <p className="font-sans text-xs text-white/65">
-                                    {hours}
+                    {/* Name + contact (left) and place / price / hours (right),
+                        sharing one bottom baseline as in the Figma popup. */}
+                    <div className="absolute inset-x-0 bottom-0 flex flex-col gap-4 p-6 sm:flex-row sm:items-end sm:justify-between sm:gap-8 sm:p-8">
+                        <div className="min-w-0">
+                            <SwashHeading
+                                as="h2"
+                                className="text-[32px] leading-[1.05] text-white sm:text-[46px]"
+                            >
+                                {sme.name}
+                            </SwashHeading>
+                            {contactLine && (
+                                <p className="mt-1.5 font-sans text-sm text-white/85 sm:text-base">
+                                    {contactLine}
                                 </p>
                             )}
                         </div>
-                    )}
 
-                    {/* Bottom-left: name + contact */}
-                    <div className="absolute bottom-5 left-5 sm:bottom-6 sm:left-7">
-                        <SwashHeading
-                            as="h2"
-                            className="text-[26px] leading-tight text-white sm:text-[36px]"
-                        >
-                            {sme.name}
-                        </SwashHeading>
-                        {(sme.contact_phone || sme.owner_name) && (
-                            <p className="mt-1 font-sans text-sm text-white/80">
-                                {[sme.contact_phone, sme.owner_name]
-                                    .filter(Boolean)
-                                    .join("  |  ")}
-                            </p>
+                        {(placeName || priceRange || hours) && (
+                            <div className="shrink-0 font-sans text-white sm:text-right">
+                                {placeName && (
+                                    <p className="text-sm leading-snug sm:text-lg">
+                                        {placeName}
+                                    </p>
+                                )}
+                                {priceRange && (
+                                    <p className="text-sm leading-snug sm:text-lg">
+                                        {priceRange}
+                                    </p>
+                                )}
+                                {hours && (
+                                    <p className="text-sm leading-snug sm:text-lg">
+                                        {hours}
+                                    </p>
+                                )}
+                            </div>
                         )}
                     </div>
                 </div>
@@ -137,18 +155,9 @@ const SmeModal = ({ sme, onClose }) => {
                 {/* ── Product carousel ── */}
                 {offers.length > 0 ? (
                     <div className="relative bg-white py-7">
-                        <button
-                            type="button"
-                            aria-label="Sebelumnya"
-                            onClick={() => scroll(-1)}
-                            className="absolute left-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#1a1a1a] text-white shadow-lg transition-colors hover:bg-neutral-700"
-                        >
-                            <CaretLeft size={18} weight="bold" />
-                        </button>
-
                         <div
                             ref={carouselRef}
-                            className="no-scrollbar flex gap-4 overflow-x-auto px-[3.75rem]"
+                            className="no-scrollbar flex gap-4 overflow-x-auto scroll-smooth px-6"
                         >
                             {offers.map((offer) => (
                                 <Link
@@ -167,13 +176,13 @@ const SmeModal = ({ sme, onClose }) => {
                                     <div className="p-4">
                                         <SwashHeading
                                             as="h3"
-                                            className="text-[19px] leading-tight"
+                                            className="line-clamp-1 text-[19px] leading-tight"
                                         >
                                             {offer.name}
                                         </SwashHeading>
                                         {(offer.short_description ||
                                             offer.description) && (
-                                            <p className="mt-1.5 line-clamp-3 font-publica text-[11.5px] leading-relaxed text-neutral-600">
+                                            <p className="mt-1.5 line-clamp-4 font-publica text-[11.5px] leading-relaxed text-neutral-600">
                                                 {(
                                                     offer.short_description ||
                                                     offer.description
@@ -185,13 +194,22 @@ const SmeModal = ({ sme, onClose }) => {
                             ))}
                         </div>
 
+                        {/* Large chevrons floating over the strip, per the Figma */}
+                        <button
+                            type="button"
+                            aria-label="Sebelumnya"
+                            onClick={() => scroll(-1)}
+                            className="absolute left-1 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center text-white transition-transform hover:scale-110 [filter:drop-shadow(0_2px_6px_rgba(0,0,0,0.6))]"
+                        >
+                            <CaretLeft size={46} weight="light" />
+                        </button>
                         <button
                             type="button"
                             aria-label="Berikutnya"
                             onClick={() => scroll(1)}
-                            className="absolute right-3 top-1/2 z-10 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full bg-[#1a1a1a] text-white shadow-lg transition-colors hover:bg-neutral-700"
+                            className="absolute right-1 top-1/2 z-10 flex h-12 w-12 -translate-y-1/2 items-center justify-center text-white transition-transform hover:scale-110 [filter:drop-shadow(0_2px_6px_rgba(0,0,0,0.6))]"
                         >
-                            <CaretRight size={18} weight="bold" />
+                            <CaretRight size={46} weight="light" />
                         </button>
                     </div>
                 ) : (

@@ -1,0 +1,19 @@
+{
+"type": "FeatureCollection",
+"name": "Kawasan Adat",
+"crs": { "type": "name", "properties": { "name": "urn:ogc:def:crs:OGC:1.3:CRS84" } },
+"features": [
+{ "type": "Feature", "properties": { "nama": "Rumah Adat Bayan Timur", "Deskripsi": "Kawasan Rumah Adat", "Kontak": "087853291418" }, "geometry": { "type": "Point", "coordinates": [ 116.4271369, -8.2681172 ] } },
+{ "type": "Feature", "properties": { "nama": "Rumah Adat Bayan Barat", "Deskripsi": "Kawasan Rumah Adat", "Kontak": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4262454, -8.2676723 ] } },
+{ "type": "Feature", "properties": { "nama": "Rumah Adat Perumbak Daya", "Deskripsi": "Kawasan Rumah Adat", "Kontak": "081919273747" }, "geometry": { "type": "Point", "coordinates": [ 116.4170357, -8.299882 ] } },
+{ "type": "Feature", "properties": { "nama": "Rumah Adat Penghulu", "Deskripsi": "Kawasan Rumah Adat", "Kontak": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4255101, -8.2693913 ] } },
+{ "type": "Feature", "properties": { "nama": "Rumah Adat Nangka Rempek", "Deskripsi": "Kawasan Rumah Adat", "Kontak": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4230935, -8.3082626 ] } },
+{ "type": "Feature", "properties": { "nama": "Bayan rice field terrace", "Deskripsi": "Persawahan Bangket Bayan", "Kontak": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4114406, -8.3103082 ] } },
+{ "type": "Feature", "properties": { "nama": "Masjid Kuno Bayan Beleq", "Deskripsi": "Masjid Tertua di Pulau Lombok", "Kontak": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4271543, -8.2666852 ] } },
+{ "type": "Feature", "properties": { "nama": "Air Terjun Singang Pitu ne", "Deskripsi": "Wisata Air Terjun", "Kontak": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4121299, -8.3025248 ] } },
+{ "type": "Feature", "properties": { "nama": "Rumah Adat Bual", "Deskripsi": "Kawasan Rumah Adat", "Kontak": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4225196, -8.3080112 ] } },
+{ "type": "Feature", "properties": { "nama": "Hutan Adat Mandala", "Deskripsi": "Hutan Adat ", "Kontak": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4257598, -8.2789899 ] } },
+{ "type": "Feature", "properties": { "nama": "Hutan Adat Perumbak Daya", "Deskripsi": "Hutan Adat ", "Kontak": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4149354, -8.3010145 ] } },
+{ "type": "Feature", "properties": { "nama": "Hutan Adat Bangket Bayan", "Deskripsi": "Hutan Adat ", "Kontak": "-" }, "geometry": { "type": "Point", "coordinates": [ 116.4115103, -8.3117903 ] } }
+]
+}
