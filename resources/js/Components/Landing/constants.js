@@ -12,6 +12,14 @@ import {
     Globe,
 } from "@phosphor-icons/react";
 
+// Village crest, then the Lembaran Bayan mark. The mark is a 160px PNG pulled
+// out of LogoLembaranBayan.svg — that file wraps a 3904x3905 raster and weighs
+// 13.1 MB, which the header would otherwise load on every page.
+export const BRAND_MARKS = {
+    village: "/LogoBayan.png",
+    project: "/logo-lembaran-mark.png",
+};
+
 export const NAV = [
     { name: "Beranda", href: "/" },
     { name: "Peta", href: "/peta" },

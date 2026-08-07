@@ -17,6 +17,7 @@ class Sme extends Model
     protected $fillable = [
         'community_id',
         'place_id',
+        'location_label',
         'name',
         'slug',
         'description',

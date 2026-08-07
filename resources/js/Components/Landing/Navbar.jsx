@@ -12,11 +12,30 @@ import { Link } from "@inertiajs/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { List, X } from "@phosphor-icons/react";
 import Container from "@/Components/ui/Container";
-import { NAV } from "./constants";
+import { NAV, BRAND_MARKS } from "./constants";
 
 const edgeGlow = (side) => ({
     background: `radial-gradient(ellipse 260px 140% at ${side}, rgba(199,152,5,0.35), rgba(199,152,5,0) 70%)`,
 });
+
+const BrandMarks = ({ compact = false }) => {
+    const size = compact ? "h-7" : "h-8";
+
+    return (
+        <span className="flex shrink-0 items-center gap-2">
+            <img
+                src={BRAND_MARKS.village}
+                alt=""
+                className={`${size} w-auto object-contain`}
+            />
+            <img
+                src={BRAND_MARKS.project}
+                alt=""
+                className={`${size} w-auto object-contain`}
+            />
+        </span>
+    );
+};
 
 // Height of the compact bar — exported so pages can offset content by it.
 export const NAVBAR_COMPACT_H = 56;
@@ -38,7 +57,7 @@ const Navbar = ({ village, active = "Beranda", compact = false }) => {
                 className={
                     compact
                         ? "relative w-full overflow-hidden border-b border-black/10 bg-white"
-                        : "relative mx-auto max-w-[1447px] overflow-hidden rounded-full bg-white shadow-[2px_2px_9px_rgba(0,0,0,0.2)]"
+                        : "relative mx-auto max-w-[1320px] overflow-hidden rounded-full bg-white shadow-[2px_2px_9px_rgba(0,0,0,0.2)]"
                 }
             >
                 <div aria-hidden="true" className="absolute inset-0" style={edgeGlow("0% 50%")} />
@@ -46,15 +65,12 @@ const Navbar = ({ village, active = "Beranda", compact = false }) => {
 
                 <Container
                     className={`relative flex items-center justify-between ${
-                        compact ? "max-w-none px-4 md:px-6" : "h-[80px]"
+                        compact ? "max-w-none px-4 md:px-6" : "h-[64px]"
                     }`}
                     style={compact ? { height: `${NAVBAR_COMPACT_H}px` } : undefined}
                 >
-                    <Link href="/" className="flex items-center gap-3">
-                        <span
-                            className={`${compact ? "h-6 w-6" : "h-8 w-8"} shrink-0 rounded-full bg-black`}
-                            aria-hidden="true"
-                        />
+                    <Link href="/" className="flex items-center gap-2.5">
+                        <BrandMarks compact={compact} />
                         <span
                             className={`font-sans tracking-tight text-black ${compact ? "text-base" : "text-lg"}`}
                         >
@@ -104,7 +120,7 @@ const Navbar = ({ village, active = "Beranda", compact = false }) => {
                         className={
                             compact
                                 ? "w-full overflow-hidden border-b border-black/10 bg-white shadow-[0_6px_12px_rgba(0,0,0,0.08)] md:hidden"
-                                : "mx-auto mt-2 max-w-[1447px] overflow-hidden rounded-3xl bg-white shadow-[2px_2px_9px_rgba(0,0,0,0.2)] md:hidden"
+                                : "mx-auto mt-2 max-w-[1320px] overflow-hidden rounded-3xl bg-white shadow-[2px_2px_9px_rgba(0,0,0,0.2)] md:hidden"
                         }
                     >
                         <div className="flex flex-col gap-1 p-3">

@@ -142,13 +142,32 @@ class PlaceResource extends Resource
                     ->schema([
                         Forms\Components\Textarea::make('address')
                             ->rows(2),
-                        Forms\Components\TextInput::make('phone_number'),
+                        Forms\Components\TextInput::make('phone_number')
+                            ->label('Kontak Pengelola (WA)'),
+                        Forms\Components\TextInput::make('contact_name')
+                            ->label('Nama Kontak'),
                         Forms\Components\TextInput::make('latitude')
                             ->numeric()
                             ->step(0.00000001),
                         Forms\Components\TextInput::make('longitude')
                             ->numeric()
                             ->step(0.00000001),
+                    ])->columns(2),
+
+                // Shown on the Pariwisata (SEE) catalogue and its detail popup.
+                Forms\Components\Section::make('Informasi Pariwisata')
+                    ->schema([
+                        Forms\Components\TextInput::make('opening_hours')
+                            ->label('Jam Buka')
+                            ->placeholder('08.00 - 17.00'),
+                        Forms\Components\TextInput::make('ticket_price')
+                            ->label('Harga Tiket')
+                            ->placeholder('Gratis / Rp 10.000'),
+                        Forms\Components\TagsInput::make('facilities')
+                            ->label('Fasilitas')
+                            ->placeholder('Tambah fasilitas')
+                            ->helperText('Tekan Enter setelah setiap fasilitas.')
+                            ->columnSpanFull(),
                     ])->columns(2),
 
                 Forms\Components\Section::make('Custom Fields')
@@ -228,9 +247,24 @@ class PlaceResource extends Resource
                 Infolists\Components\Section::make('Contact & Location')
                     ->schema([
                         Infolists\Components\TextEntry::make('address'),
-                        Infolists\Components\TextEntry::make('phone_number'),
+                        Infolists\Components\TextEntry::make('phone_number')
+                            ->label('Kontak Pengelola (WA)'),
+                        Infolists\Components\TextEntry::make('contact_name')
+                            ->label('Nama Kontak'),
                         Infolists\Components\TextEntry::make('latitude'),
                         Infolists\Components\TextEntry::make('longitude'),
+                    ])->columns(2),
+
+                Infolists\Components\Section::make('Informasi Pariwisata')
+                    ->schema([
+                        Infolists\Components\TextEntry::make('opening_hours')
+                            ->label('Jam Buka'),
+                        Infolists\Components\TextEntry::make('ticket_price')
+                            ->label('Harga Tiket'),
+                        Infolists\Components\TextEntry::make('facilities')
+                            ->label('Fasilitas')
+                            ->badge()
+                            ->columnSpanFull(),
                     ])->columns(2),
 
                 Infolists\Components\Section::make('Custom Fields')

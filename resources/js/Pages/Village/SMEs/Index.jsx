@@ -12,7 +12,6 @@
 import { useState } from "react";
 import { Head, Link } from "@inertiajs/react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
-import { CaretLeft, CaretRight } from "@phosphor-icons/react";
 import Navbar from "@/Components/Landing/Navbar";
 import Footer from "@/Components/Landing/Footer";
 import SwashHeading from "@/Components/Landing/SwashHeading";
@@ -22,8 +21,6 @@ import Pagination from "@/Components/Pagination";
 import { springHero } from "@/Components/ui/motion";
 import HERO_IMG from "@/assets/landing/hero-umkm.jpg";
 import TOKO_IMG from "@/assets/landing/toko.jpg";
-import ADAT_IMG_1 from "@/assets/landing/adat-1.jpg";
-import ADAT_IMG_2 from "@/assets/landing/adat-2.jpg";
 
 /* ---------------------------------- Hero ------------------------------------ */
 const Hero = () => {
@@ -131,74 +128,6 @@ const Katalog = ({ smes, paginationData, onSelectSme }) => {
     );
 };
 
-/* --------------------------- Baju Adat Kami / Jelajahi ------------------------ */
-const BajuAdat = () => (
-    <section className="relative mx-4 my-4 overflow-hidden rounded-[3.75rem] bg-[#0d0d0d] py-20 md:mx-8 md:py-28">
-        <GoldBlur className="-left-32 top-1/4 h-[500px] w-[500px] opacity-70" />
-        <GoldBlur className="right-0 top-0 h-[450px] w-[450px] opacity-70" />
-
-        <div className="relative mx-auto w-full max-w-[1320px] px-5 md:px-10">
-            <p
-                className="bg-clip-text text-center font-beautique text-[42px] font-black tracking-tight text-transparent sm:text-[64px] lg:text-[78px]"
-                style={{
-                    backgroundImage:
-                        "linear-gradient(91deg, rgb(243,243,211) 6%, rgb(255,255,255) 30%, rgb(239,227,197) 52%, rgb(255,255,255) 83%)",
-                }}
-            >
-                <span className="font-okemo font-normal">B</span>aju{" "}
-                <span className="font-okemo font-normal">A</span>dat{" "}
-                <span className="font-okemo font-normal">K</span>ami
-            </p>
-
-            <div className="mt-16 grid grid-cols-1 items-center gap-14 lg:grid-cols-2 lg:gap-20">
-                <div className="relative mx-auto aspect-[4/5] w-full max-w-[380px]">
-                    <div className="absolute inset-0 -translate-x-6 rotate-[-6deg] overflow-hidden rounded-[1.3rem] opacity-60">
-                        <img src={ADAT_IMG_1} alt="" className="h-full w-full object-cover" />
-                    </div>
-                    <div className="absolute inset-0 translate-x-6 rotate-[6deg] overflow-hidden rounded-[1.3rem] opacity-60">
-                        <img src={ADAT_IMG_1} alt="" className="h-full w-full object-cover" />
-                    </div>
-                    <div className="absolute inset-0 overflow-hidden rounded-[1.6rem] shadow-[4px_4px_12px_rgba(0,0,0,0.4)]">
-                        <img src={ADAT_IMG_2} alt="Londong Abang" className="h-full w-full object-cover" />
-                    </div>
-
-                    <div className="absolute -bottom-6 left-1/2 flex -translate-x-1/2 items-center gap-4">
-                        <button
-                            type="button"
-                            aria-label="Sebelumnya"
-                            aria-disabled="true"
-                            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-                        >
-                            <CaretLeft size={18} weight="bold" />
-                        </button>
-                        <button
-                            type="button"
-                            aria-label="Berikutnya"
-                            aria-disabled="true"
-                            className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/20"
-                        >
-                            <CaretRight size={18} weight="bold" />
-                        </button>
-                    </div>
-                </div>
-
-                <div>
-                    <SwashHeading as="h3" className="text-[32px] text-white sm:text-[42px]">
-                        Jelajahi Bayan
-                    </SwashHeading>
-                    <p className="mt-6 font-['Inter'] text-base leading-relaxed text-white/90 md:text-lg">
-                        Kain bermotif garis atau kotak-kotak dengan dominasi warna merah hati
-                        yang digunakan sebagai bawahan atau sarung. Londong Abang umumnya
-                        dikenakan oleh kaum laki-laki, khususnya dalam acara adat atau
-                        upacara tradisional, dengan fungsi utamanya adalah penutup bagian
-                        bawah tubuh, menyerupai sarung.
-                    </p>
-                </div>
-            </div>
-        </div>
-    </section>
-);
-
 /* ----------------------------------- Page ------------------------------------ */
 const SMEsIndex = ({ village, smes }) => {
     const [selectedSme, setSelectedSme] = useState(null);
@@ -229,7 +158,6 @@ const SMEsIndex = ({ village, smes }) => {
                     paginationData={smes}
                     onSelectSme={setSelectedSme}
                 />
-                <BajuAdat />
             </main>
 
             <Footer village={village} socialLinks={[]} />

@@ -30,8 +30,9 @@ export const getPriceRange = (offers) => {
 };
 
 // `business_hours` is a JSON column, so it arrives as either a parsed object or
-// a raw string. It may hold a flat { open, close } or a per-day map; take the
-// first day that has both. Indonesian convention writes times with dots.
+// a raw string. Shapes handled: { text } for businesses with no fixed hours
+// ("Online"), a flat { open, close } with an optional { note }, or a per-day
+// map — take the first day that has both. Indonesian writes times with dots.
 export const getHours = (businessHours) => {
     if (!businessHours) return null;
 
@@ -45,13 +46,17 @@ export const getHours = (businessHours) => {
     }
     if (!h || typeof h !== "object") return null;
 
+    if (h.text) return h.text;
+
     const pair =
         h.open && h.close
             ? h
             : Object.values(h).find((v) => v && v.open && v.close);
 
     if (!pair) return null;
-    return `${pair.open} - ${pair.close}`.replace(/:/g, ".");
+
+    const range = `${pair.open} - ${pair.close}`.replace(/:/g, ".");
+    return pair.note ? `${range} (${pair.note})` : range;
 };
 
 const SmeModal = ({ sme, onClose }) => {
@@ -62,7 +67,8 @@ const SmeModal = ({ sme, onClose }) => {
     const heroImage = sme.logo_url || offers[0]?.primary_image_url || TOKO_IMG;
     const priceRange = getPriceRange(offers);
     const hours = getHours(sme.business_hours);
-    const placeName = sme.place?.name || sme.community?.name;
+    const placeName =
+        sme.location_label || sme.place?.name || sme.community?.name;
     const contactLine = [sme.contact_phone, sme.owner_name]
         .filter(Boolean)
         .join("  |  ");

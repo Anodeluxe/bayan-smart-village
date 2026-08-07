@@ -89,6 +89,7 @@ Use the shared `Reveal` component (`Components/ui/Reveal.jsx`) for in-view revea
 - Hero: asymmetric editorial split (text + supporting photo panel), NOT centered H1+subtitle+2CTA
 - Feature/featured rows: asymmetric editorial (lead item + supporting), NEVER 3 equal cards
 - Catalog grids (Products/Articles/Places listings) MAY use an even responsive grid — that is a catalog, not a marketing feature row
+- Photo catalogs use CSS-columns masonry: `columns-2 gap-4 md:columns-3 lg:columns-4` with `break-inside-avoid` on each card, and images at `w-full h-auto` so nothing is cropped. No JS layout pass. Note `images` stores no width/height, so columns reflow as photos load — add dimension columns if that becomes visible.
 - Mobile: collapse every `grid-cols-N` to single column below `md:`, `px-5` minimum
 
 ## Component inventory
@@ -127,7 +128,9 @@ Restyled in place (props/logic preserved): `Cards/BaseCard`, `Cards/ProductCard`
 
 Built (vertical slice): design system, DESIGN.md, `MainLayout`, `ui/` primitives, `ProductCard`/`BaseCard`/`ImageCard`, `FilterControls`, `Pagination`, `Home`, `Products/Index`, `Products/Show`.
 
-Not yet migrated (apply this system next): `Places/Index`+`Show`, `Articles/Index`+`Show`, `SMEs/Index`+`Show`, `Gallery`, `StuntingCalculator`, and full `ArticleCard`/`PlaceCard` treatment.
+On the Figma system (see the landing-page exception below): `Home`, `SMEs/Index`, `Peta`, `Gallery`. These ship their own `Navbar`/`Footer` and do NOT use `MainLayout`.
+
+Not yet migrated (apply this system next): `Places/Index`+`Show`, `Articles/Index`+`Show`, `SMEs/Show`, `StuntingCalculator`, and full `ArticleCard`/`PlaceCard` treatment.
 
 ## Landing page exception (2026-07-31)
 
@@ -164,5 +167,11 @@ site.
 
 ## Last updated
 
+2026-08-07 — `Gallery` migrated onto the Figma system: ~60dvh hero, CSS-columns
+masonry showing every photo (no filters, no pager), infinite scroll via Inertia
+v2 `WhenVisible` + `Inertia::merge`, and the shared `ui/Lightbox` in place of its
+own modal. Photos now come from the `images` table, seeded by
+`VillageGallerySeeder` into the `public` disk — this required `storage:link`,
+which was missing from the project entirely and also blocked Filament uploads.
 2026-07-31 — Documented the Home landing-page Figma exception (see above).
 2026-06-26 — Initial Sasak Heritage Editorial system + vertical slice (Layout, Home, Products Index/Show).

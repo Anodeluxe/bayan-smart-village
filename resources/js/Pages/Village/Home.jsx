@@ -25,7 +25,6 @@ import {
 import {
     List,
     X,
-    MapPin,
     CaretLeft,
     CaretRight,
     ArrowRight,
@@ -39,17 +38,25 @@ import SwashHeading from "@/Components/Landing/SwashHeading";
 import GoldBlur from "@/Components/Landing/GoldBlur";
 import Footer from "@/Components/Landing/Footer";
 import SmeModal from "@/Components/Landing/SmeModal";
-import { NAV } from "@/Components/Landing/constants";
+import { NAV, BRAND_MARKS } from "@/Components/Landing/constants";
 import HERO_IMG from "@/assets/landing/hero.jpg";
-import ABOUT_IMG_1 from "@/assets/landing/about-1.jpg";
-import ABOUT_IMG_2 from "@/assets/landing/about-2.jpg";
 import TOKO_IMG from "@/assets/landing/toko.jpg";
+import ADAT_IMG from "@/assets/landing/adat-2.jpg";
 import GALLERY_IMG_1 from "@/assets/landing/gallery-1.jpg";
 import GALLERY_IMG_2 from "@/assets/landing/gallery-2.jpg";
 import GALLERY_IMG_3 from "@/assets/landing/gallery-3.jpg";
 import GALLERY_IMG_4 from "@/assets/landing/gallery-4.jpg";
 import GALLERY_IMG_5 from "@/assets/landing/gallery-5.jpg";
 import GALLERY_IMG_6 from "@/assets/landing/gallery-6.jpg";
+
+// Served straight from public/ rather than bundled — these are full-resolution
+// photographs, so keeping them out of the JS asset graph avoids inlining them.
+const ABOUT_IMG_1 = "/masjidbeliq.png";
+const ABOUT_IMG_2 = "/DSC05974.JPG";
+
+// Downscaled from tanji.png (8.1 MB, 2731x4096) to match its carousel partner
+// adat-2.jpg (683x1024). The original is kept in public/ untouched.
+const TANJI_IMG = "/tanji-web.jpg";
 
 /* --------------------------- Literal Figma assets -------------------------- */
 // Galeri collage, laid out exactly as in the Figma frame. Every number is a
@@ -112,17 +119,28 @@ const LandingHeader = ({ village }) => {
                     : "border-b border-transparent bg-transparent"
             }`}
         >
-            <Container className="flex h-[76px] items-center justify-between">
-                <Link
-                    href="/"
-                    className={`font-sans text-lg tracking-tight transition-colors ${
-                        solid ? "text-black" : "text-white"
-                    }`}
-                >
-                    <span className="font-normal">{firstWord}</span>
-                    {restWords.length > 0 && (
-                        <span className="font-medium"> {restWords.join(" ")}</span>
-                    )}
+            <Container className="flex h-[64px] items-center justify-between">
+                <Link href="/" className="flex items-center gap-2.5">
+                    {/* Sits over the hero photo before the header turns solid,
+                        so the marks get a shadow to stay readable there. */}
+                    <span
+                        className={`flex shrink-0 items-center gap-2 transition-[filter] ${
+                            solid ? "" : "[filter:drop-shadow(0_1px_4px_rgba(0,0,0,0.5))]"
+                        }`}
+                    >
+                        <img src={BRAND_MARKS.village} alt="" className="h-10 w-auto object-contain" />
+                        <img src={BRAND_MARKS.project} alt="" className="h-10 w-auto object-contain" />
+                    </span>
+                    <span
+                        className={`font-sans text-lg tracking-tight transition-colors ${
+                            solid ? "text-black" : "text-white"
+                        }`}
+                    >
+                        <span className="font-normal">{firstWord}</span>
+                        {restWords.length > 0 && (
+                            <span className="font-medium"> {restWords.join(" ")}</span>
+                        )}
+                    </span>
                 </Link>
 
                 <nav className="hidden items-center gap-1 md:flex">
@@ -199,7 +217,26 @@ const Hero = ({ village }) => {
     return (
         <section className="relative flex min-h-[100dvh] items-center overflow-hidden">
             <div className="absolute inset-0">
-                <img src={HERO_IMG} alt={name} className="h-full w-full object-cover" />
+                {/* `muted` + `playsInline` are what actually make autoplay work
+                    (browsers block sound-on autoplay; iOS otherwise hijacks the
+                    video fullscreen). The still is the poster, so the hero never
+                    flashes black while the clip buffers — and it stands in
+                    entirely for anyone who prefers reduced motion. */}
+                {reduce ? (
+                    <img src={HERO_IMG} alt={name} className="h-full w-full object-cover" />
+                ) : (
+                    <video
+                        src="/video/videobackground.mp4"
+                        poster={HERO_IMG}
+                        autoPlay
+                        muted
+                        loop
+                        playsInline
+                        preload="metadata"
+                        aria-hidden="true"
+                        className="h-full w-full object-cover"
+                    />
+                )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-black/25" />
             </div>
 
@@ -249,15 +286,17 @@ const AboutSection = ({ village, placeStats }) => {
                     <div className="relative aspect-[4/5] w-[82%] overflow-hidden rounded-[1.75rem] border border-black/5 shadow-[2px_2px_24px_rgba(0,0,0,0.2)]">
                         <img
                             src={ABOUT_IMG_1}
-                            alt=""
-                            className="h-full w-full scale-[2.2] object-cover"
+                            alt="Masjid Kuno Bayan Beleq"
+                            loading="lazy"
+                            className="h-full w-full object-cover"
                         />
                     </div>
                     <div className="absolute -bottom-8 -right-2 aspect-square w-[58%] overflow-hidden rounded-[1.5rem] border-4 border-white shadow-[2px_2px_16px_rgba(0,0,0,0.2)] sm:-right-4">
                         <img
                             src={ABOUT_IMG_2}
-                            alt=""
-                            className="h-full w-full scale-[2.4] object-cover"
+                            alt={`Suasana keseharian di ${name}`}
+                            loading="lazy"
+                            className="h-full w-full object-cover"
                         />
                     </div>
                 </Reveal>
@@ -281,14 +320,18 @@ const AboutSection = ({ village, placeStats }) => {
 };
 
 /* ------------------------------- Wilayah Desa -------------------------------- */
-const WilayahPlaceholder = () => (
-    <div className="texture-forest relative flex aspect-[4/3] items-center justify-center bg-gradient-to-br from-sand-deep to-surface lg:aspect-auto">
-        <div className="flex flex-col items-center gap-3 text-center">
-            <MapPin size={64} weight="fill" className="text-clay/70" />
-            <p className="max-w-[20ch] text-sm font-medium text-muted">
-                Peta interaktif segera hadir
-            </p>
-        </div>
+// QGIS export of the Bayan delineation (public/peta basic bayan ano.svg). It
+// is an A4 *portrait* page render, so it is capped by height and centred with
+// generous padding — matching the Figma, where the map sits as a modest plate
+// with white space around it rather than filling its half of the card.
+const WilayahMap = ({ name }) => (
+    <div className="flex items-center justify-center bg-white p-8 sm:p-10 lg:p-12">
+        <img
+            src="/peta%20basic%20bayan%20ano.svg"
+            alt={`Peta wilayah ${name}`}
+            loading="lazy"
+            className="max-h-[300px] w-auto max-w-full object-contain sm:max-h-[360px]"
+        />
     </div>
 );
 
@@ -308,7 +351,7 @@ const WilayahSection = ({ village, placeStats }) => {
                     delay={0.05}
                     className="mt-10 grid grid-cols-1 overflow-hidden rounded-[1.75rem] border border-black/5 bg-white shadow-[2px_2px_24px_rgba(0,0,0,0.12)] lg:grid-cols-2"
                 >
-                    <WilayahPlaceholder />
+                    <WilayahMap name={name} />
                     <div className="flex flex-col justify-center p-8 md:p-14">
                         <SwashHeading as="h3" className="text-2xl tracking-tight md:text-4xl">
                             {`${name} dalam Peta`}
@@ -404,7 +447,7 @@ const UmkmCarousel = ({ smes, village, onSelectSme }) => {
                         UMKM
                     </SwashHeading>
                     <Button href="/smes" variant="ink" className="shrink-0 self-start md:self-auto">
-                        {`Buka Bisnis ${name}`}
+                        {`Lihat Semua UMKM ${name}`}
                     </Button>
                 </div>
 
@@ -517,6 +560,104 @@ const UmkmCarousel = ({ smes, village, onSelectSme }) => {
                     </div>
                 )}
             </Container>
+        </section>
+    );
+};
+
+/* --------------------------- Baju Adat Kami ----------------------------------- */
+// Moved here from the UMKM page — traditional cloth belongs with the village's
+// culture, not its business catalogue. Two slides, and unlike the old version
+// the arrows actually work (they were rendered aria-disabled placeholders).
+const ADAT_SLIDES = [
+    { image: ADAT_IMG, label: "Londong Abang" },
+    { image: TANJI_IMG, label: "Tanji" },
+];
+
+const BajuAdat = () => {
+    const [index, setIndex] = useState(0);
+    const reduce = useReducedMotion();
+    const slide = ADAT_SLIDES[index];
+
+    const go = (dir) =>
+        setIndex((i) => (i + dir + ADAT_SLIDES.length) % ADAT_SLIDES.length);
+
+    return (
+        <section className="relative mx-4 my-4 overflow-hidden rounded-[3.75rem] bg-[#0d0d0d] py-20 md:mx-8 md:py-28">
+            <GoldBlur className="-left-32 top-1/4 h-[500px] w-[500px] opacity-70" />
+            <GoldBlur className="right-0 top-0 h-[450px] w-[450px] opacity-70" />
+
+            <div className="relative mx-auto w-full max-w-[1320px] px-5 md:px-10">
+                <p
+                    className="bg-clip-text text-center font-beautique text-[42px] font-black tracking-tight text-transparent sm:text-[64px] lg:text-[78px]"
+                    style={{
+                        backgroundImage:
+                            "linear-gradient(91deg, rgb(243,243,211) 6%, rgb(255,255,255) 30%, rgb(239,227,197) 52%, rgb(255,255,255) 83%)",
+                    }}
+                >
+                    <span className="font-okemo font-normal">B</span>aju{" "}
+                    <span className="font-okemo font-normal">A</span>dat{" "}
+                    <span className="font-okemo font-normal">K</span>ami
+                </p>
+
+                <div className="mt-16 grid grid-cols-1 items-center gap-14 lg:grid-cols-2 lg:gap-20">
+                    <div className="relative mx-auto aspect-[4/5] w-full max-w-[380px]">
+                        <AnimatePresence mode="wait" initial={false}>
+                            <motion.div
+                                key={slide.label}
+                                className="absolute inset-0 overflow-hidden rounded-[1.6rem] shadow-[4px_4px_12px_rgba(0,0,0,0.4)]"
+                                initial={reduce ? false : { opacity: 0, scale: 1.03 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                exit={reduce ? {} : { opacity: 0 }}
+                                transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+                            >
+                                <img
+                                    src={slide.image}
+                                    alt={slide.label}
+                                    loading="lazy"
+                                    className="h-full w-full object-cover"
+                                />
+                                {/* The shared copy no longer names a single cloth,
+                                    so each slide identifies itself. */}
+                                <span className="absolute bottom-4 left-4 rounded-full bg-black/55 px-3.5 py-1.5 font-sans text-xs text-white backdrop-blur-sm">
+                                    {slide.label}
+                                </span>
+                            </motion.div>
+                        </AnimatePresence>
+
+                        <div className="absolute -bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-4">
+                            <button
+                                type="button"
+                                aria-label="Kain sebelumnya"
+                                onClick={() => go(-1)}
+                                className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+                            >
+                                <CaretLeft size={18} weight="bold" />
+                            </button>
+                            <button
+                                type="button"
+                                aria-label="Kain berikutnya"
+                                onClick={() => go(1)}
+                                className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
+                            >
+                                <CaretRight size={18} weight="bold" />
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <SwashHeading as="h3" className="text-[32px] text-white sm:text-[42px]">
+                            Jelajahi Bayan
+                        </SwashHeading>
+                        <p className="mt-6 font-publica text-base leading-relaxed text-white/90 md:text-lg">
+                            Kain tenun Bayan dikerjakan dengan alat tenun bukan mesin,
+                            bermotif garis dan kotak yang diwariskan turun-temurun.
+                            Kain-kain ini dikenakan pada acara adat dan upacara
+                            tradisional, dan sebagian di antaranya masih ditenun oleh
+                            pengrajin desa hingga hari ini.
+                        </p>
+                    </div>
+                </div>
+            </div>
         </section>
     );
 };
@@ -673,6 +814,7 @@ const Home = ({
                     village={village}
                     onSelectSme={setSelectedSme}
                 />
+                <BajuAdat />
                 <GallerySection village={village} onOpen={(i) => setLightboxIndex(i)} />
             </main>
 

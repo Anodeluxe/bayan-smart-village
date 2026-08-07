@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Activity;
 use App\Models\Article;
 use App\Models\Category;
 use App\Models\Image;
@@ -108,6 +109,7 @@ class VillagePageController extends Controller
                     'owner_name' => $sme->owner_name,
                     'contact_phone' => $sme->contact_phone,
                     'business_hours' => $sme->business_hours,
+                    'location_label' => $sme->location_label,
                     'place' => $sme->place ? ['name' => $sme->place->name] : null,
                     'community' => $sme->community ? ['name' => $sme->community->name] : null,
                     'offers' => $sme->offers->map(fn($o) => [
@@ -344,75 +346,55 @@ class VillagePageController extends Controller
     {
         $village = $request->attributes->get('village');
 
-        $query = Place::where('village_id', $village->id)
-            ->with([
-                'category',
-                'images' => function ($query) {
-                    $query->where('is_featured', true)->take(1);
-                },
-                // Include related SMEs for product business places
-                'smes' => function ($query) {
-                    $query->where('is_active', true)
-                        ->withCount(['offers' => function ($offerQuery) {
-                            $offerQuery->where('is_active', true);
-                        }]);
-                },
+        // The Pariwisata catalogue shows everything: no filters, no pager. The
+        // per-village place count is small, and the design is a plain grid.
+        $places = Place::where('village_id', $village->id)
+            ->with('category')
+            ->orderBy('name')
+            ->get()
+            ->map(fn (Place $place) => [
+                'id' => $place->id,
+                'name' => $place->name,
+                'slug' => $place->slug,
+                'description' => $place->description,
+                'address' => $place->address,
+                'latitude' => $place->latitude,
+                'longitude' => $place->longitude,
+                'phone_number' => $place->phone_number,
+                'contact_name' => $place->contact_name,
+                'opening_hours' => $place->opening_hours,
+                'ticket_price' => $place->ticket_price,
+                'facilities' => $place->facilities ?? [],
+                'image_url' => $place->image_url,
+                'category' => $place->category ? ['name' => $place->category->name] : null,
             ]);
 
-        // Apply filters if provided
-        if ($request->filled('search')) {
-            $search = $request->get('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            });
-        }
-
-        if ($request->filled('category')) {
-            $query->whereHas('category', function ($q) use ($request) {
-                $q->where('id', $request->get('category'));
-            });
-        }
-
-        if ($request->filled('type')) {
-            $query->whereHas('category', function ($q) use ($request) {
-                $q->where('type', $request->get('type'));
-            });
-        }
-
-        $places = $query->paginate(12);
-
-        // Get available categories separated by type
-        $categories = Category::where('village_id', $village->id)
-            ->whereHas('places')
-            ->withCount('places')
+        $activities = Activity::where('village_id', $village->id)
+            ->where('is_active', true)
+            ->with(['place', 'sme'])
+            ->orderBy('sort_order')
+            ->orderBy('name')
             ->get()
-            ->groupBy('type');
+            ->map(fn (Activity $activity) => [
+                'id' => $activity->id,
+                'type' => $activity->type,
+                'name' => $activity->name,
+                'slug' => $activity->slug,
+                'short_description' => $activity->short_description,
+                'description' => $activity->description,
+                'image_url' => $activity->image_url,
+                'highlights' => $activity->highlights ?? [],
+                'duration' => $activity->duration,
+                'best_time' => $activity->best_time,
+                'what_to_bring' => $activity->what_to_bring ?? [],
+                'place' => $activity->place ? ['name' => $activity->place->name] : null,
+                'sme' => $activity->sme ? ['name' => $activity->sme->name] : null,
+            ]);
 
         return Inertia::render('Village/Places/Index', [
             'village' => $village,
             'places' => $places,
-            'categories' => $categories->flatten(), // Flatten for the filter dropdown
-            'categoryGroups' => $categories, // Grouped for display sections
-            'filters' => [
-                'search' => $request->get('search', ''),
-                'category' => $request->get('category', ''),
-                'type' => $request->get('type', ''),
-            ],
-            'placeTypes' => [
-                'service' => [
-                    'label' => 'Tourism & Services',
-                    'description' => 'Hotels, restaurants, tour guides, and other service providers',
-                    'icon' => '🏞️',
-                    'count' => $places->where('category.type', 'service')->count(),
-                ],
-                'product' => [
-                    'label' => 'Product Businesses',
-                    'description' => 'Shops, craft centers, markets, and product manufacturers',
-                    'icon' => '🏪',
-                    'count' => $places->where('category.type', 'product')->count(),
-                ],
-            ],
+            'activities' => $activities,
         ]);
     }
 
@@ -471,66 +453,31 @@ class VillagePageController extends Controller
     {
         $village = $request->attributes->get('village');
 
-        $query = Image::where('village_id', $village->id)
-            ->with(['community', 'sme', 'place']);
+        $paginator = Image::where('village_id', $village->id)
+            ->with('place')
+            ->orderBy('sort_order')
+            ->orderBy('created_at')
+            ->paginate(24);
 
-        // Apply filters if provided
-        if ($request->filled('search')) {
-            $search = $request->get('search');
-            $query->where(function ($q) use ($search) {
-                $q->where('caption', 'like', "%{$search}%")
-                    ->orWhereHas('place', function ($placeQuery) use ($search) {
-                        $placeQuery->where('name', 'like', "%{$search}%");
-                    });
-            });
-        }
-
-        if ($request->filled('place')) {
-            $placeId = $request->get('place');
-            $query->where('place_id', $placeId);
-        }
-
-        if ($request->filled('type')) {
-            // Filter by place type (service/product)
-            $query->whereHas('place.category', function ($q) use ($request) {
-                $q->where('type', $request->get('type'));
-            });
-        }
-
-        $images = $query->orderBy('sort_order')->paginate(24);
-
-        // Get available places for filtering - only places that actually have images with non-null place_id
-        $places = collect(); // Empty collection initially
-
-        // Check if any images have place associations
-        $hasPlaceAssociations = Image::where('village_id', $village->id)
-            ->whereNotNull('place_id')
-            ->exists();
-
-        if ($hasPlaceAssociations) {
-            $places = Place::where('village_id', $village->id)
-                ->whereHas('images', function ($q) use ($village) {
-                    $q->where('village_id', $village->id)
-                        ->whereNotNull('place_id');
-                })
-                ->with('category')
-                ->select('id', 'name', 'category_id')
-                ->get();
-        }
-
-        $groupedPlaces = $places->groupBy(function ($place) {
-            return $place->category?->type ?? 'other';
-        });
-
+        // `Inertia::merge` makes each subsequent page APPEND to `photos` rather
+        // than replace it, which is what lets the page grow as the user scrolls
+        // instead of swapping one batch for the next.
         return Inertia::render('Village/Gallery', [
             'village' => $village,
-            'images' => $images,
-            'places' => $places, // For the filter dropdown (no need to flatten since we're not grouping)
-            'placeGroups' => $groupedPlaces, // Grouped for organized display
-            'filters' => [
-                'search' => $request->get('search', ''),
-                'place' => $request->get('place', ''),
-                'type' => $request->get('type', ''),
+            'photos' => Inertia::merge(fn () => collect($paginator->items())
+                ->map(fn (Image $image) => [
+                    'id' => $image->id,
+                    'image_url' => $image->image_url,
+                    'caption' => $image->caption,
+                    'alt_text' => $image->alt_text,
+                    'place' => $image->place ? ['name' => $image->place->name] : null,
+                    'created_at' => $image->created_at,
+                ])
+                ->all()),
+            'pagination' => [
+                'page' => $paginator->currentPage(),
+                'hasMore' => $paginator->hasMorePages(),
+                'total' => $paginator->total(),
             ],
         ]);
     }

@@ -1,64 +1,67 @@
 // resources/js/Components/Landing/Footer.jsx
-// Shared footer for the Figma-driven pages (Home, SMEs/Index, ...). Same
-// column layout as the Figma file's footer; populated with this site's real
-// contact/nav/social data rather than the Figma's unrelated project copy.
-import { Phone, EnvelopeSimple, MapPin, ArrowUpRight } from "@phosphor-icons/react";
+// Shared footer for the Figma-driven pages (Home, SMEs, Places, Gallery).
+// Carries the KKN-PPM UGM project identity rather than the village's own
+// contact details — the village is the subject of the site, the KKN team is
+// its author.
+import {
+    TiktokLogo,
+    InstagramLogo,
+    LinkedinLogo,
+    EnvelopeSimple,
+} from "@phosphor-icons/react";
 import Container from "@/Components/ui/Container";
-import { NAV, socialIconFor } from "./constants";
+import { NAV } from "./constants";
 
-const Footer = ({ village, socialLinks }) => {
+// Optimised copy of "logo teks lembaran bayan.svg": the original wraps a
+// 3904x3905 PNG and weighs 13.5 MB, which the footer would pull on every page.
+const LOGO = "/logo-lembaran-bayan.svg";
+
+// TODO: isi URL asli begitu akun media sosialnya siap.
+const SOCIALS = [
+    { name: "TikTok", icon: TiktokLogo, href: "#" },
+    { name: "Instagram", icon: InstagramLogo, href: "#" },
+    { name: "LinkedIn", icon: LinkedinLogo, href: "#" },
+    { name: "Email", icon: EnvelopeSimple, href: "#" },
+];
+
+const ColumnHeading = ({ children }) => (
+    <h2 className="font-sans text-lg font-bold uppercase tracking-wide text-white">
+        {children}
+    </h2>
+);
+
+// `socialLinks` is accepted but unused for now — the icon row is fixed to the
+// four channels in the design. Kept in the signature so the four callers do
+// not need touching when real links arrive.
+const Footer = ({ village }) => {
     const name = village?.name || "Desa";
-    const year = new Date().getFullYear();
 
     return (
         <footer id="footer" className="text-[#fff9f4]" style={{ backgroundColor: "#363231" }}>
-            <Container className="py-16 md:py-20">
-                <div className="grid grid-cols-1 gap-12 md:grid-cols-12">
+            <Container className="py-14 md:py-16">
+                <div className="grid grid-cols-1 gap-12 md:grid-cols-12 md:gap-8">
+                    {/* ── Identity ── */}
                     <div className="md:col-span-5">
-                        <div className="flex items-center gap-3">
-                            <span className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-full bg-clay text-white">
-                                {village?.image_url ? (
-                                    <img src={village.image_url} alt="" className="h-full w-full object-cover" />
-                                ) : (
-                                    <span className="font-beautique font-black text-lg">{name.charAt(0)}</span>
-                                )}
-                            </span>
-                            <span className="font-beautique text-2xl font-black tracking-tight">{name}</span>
-                        </div>
-                        <p className="mt-5 max-w-[44ch] font-publica text-sm leading-relaxed text-[#fff9f4]/70">
-                            {village?.description ||
-                                "Sebuah desa Sasak tradisional di kaki Rinjani, menjaga kriya, tempat, dan cerita tetap hidup secara daring."}
+                        <img
+                            src={LOGO}
+                            alt="Lembaran Bayan 2026 — KKN PPM UGM Periode II"
+                            className="h-[76px] w-auto"
+                        />
+                        <p className="mt-6 max-w-[52ch] font-sans text-[15px] leading-relaxed text-[#fff9f4]/80">
+                            {`Merupakan salah satu program kerja Tim KKN-PPM UGM Periode II 2026 yang bertujuan menghadirkan media digital untuk mengangkat potensi, budaya, dan aktivitas masyarakat ${name}.`}
                         </p>
-                        <div className="mt-6 space-y-2 text-sm text-[#fff9f4]/80">
-                            {village?.phone_number && (
-                                <a href={`tel:${village.phone_number}`} className="flex items-center gap-2.5 transition-colors hover:text-white">
-                                    <Phone size={16} weight="fill" className="text-[#F9CE6C]" />
-                                    {village.phone_number}
-                                </a>
-                            )}
-                            {village?.email && (
-                                <a href={`mailto:${village.email}`} className="flex items-center gap-2.5 transition-colors hover:text-white">
-                                    <EnvelopeSimple size={16} weight="fill" className="text-[#F9CE6C]" />
-                                    {village.email}
-                                </a>
-                            )}
-                            {village?.address && (
-                                <p className="flex items-start gap-2.5 text-[#fff9f4]/70">
-                                    <MapPin size={16} weight="fill" className="mt-0.5 shrink-0 text-[#F9CE6C]" />
-                                    {village.address}
-                                </p>
-                            )}
-                        </div>
                     </div>
 
-                    <nav className="md:col-span-3 md:col-start-8">
-                        <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#fff9f4]/50">
-                            Jelajahi
-                        </h2>
+                    {/* ── Jelajahi ── */}
+                    <nav className="md:col-span-3 md:col-start-7">
+                        <ColumnHeading>Jelajahi</ColumnHeading>
                         <ul className="mt-5 space-y-3">
                             {NAV.map((item) => (
                                 <li key={item.name}>
-                                    <a href={item.href} className="text-sm text-[#fff9f4]/80 transition-colors hover:text-[#F9CE6C]">
+                                    <a
+                                        href={item.href}
+                                        className="font-sans text-[15px] text-[#fff9f4]/80 transition-colors hover:text-white"
+                                    >
                                         {item.name}
                                     </a>
                                 </li>
@@ -66,59 +69,30 @@ const Footer = ({ village, socialLinks }) => {
                         </ul>
                     </nav>
 
+                    {/* ── Media sosial ── */}
                     <div className="md:col-span-3">
-                        {socialLinks?.length > 0 ? (
-                            <>
-                                <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#fff9f4]/50">
-                                    Media Sosial
-                                </h2>
-                                <ul className="mt-5 space-y-3">
-                                    {socialLinks.map((link) => {
-                                        const Icon = socialIconFor(link);
-                                        return (
-                                            <li key={link.id}>
-                                                <a
-                                                    href={link.url}
-                                                    target="_blank"
-                                                    rel="noreferrer"
-                                                    className="flex items-center gap-2.5 text-sm text-[#fff9f4]/80 transition-colors hover:text-[#F9CE6C]"
-                                                >
-                                                    <Icon size={16} weight="fill" className="text-[#F9CE6C]" />
-                                                    {link.label}
-                                                </a>
-                                            </li>
-                                        );
-                                    })}
-                                </ul>
-                            </>
-                        ) : (
-                            <>
-                                <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#fff9f4]/50">
-                                    Wilayah
-                                </h2>
-                                <p className="mt-5 text-sm leading-relaxed text-[#fff9f4]/70">
-                                    Kecamatan Bayan
-                                    <br />
-                                    Lombok Utara, NTB
-                                    <br />
-                                    Indonesia
-                                </p>
-                            </>
-                        )}
-                        <a
-                            href="https://kecamatanbayan.id"
-                            className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-[#F9CE6C] transition-colors hover:text-white"
-                        >
-                            kecamatanbayan.id
-                            <ArrowUpRight size={14} weight="bold" />
-                        </a>
+                        <ColumnHeading>Media Sosial</ColumnHeading>
+                        <ul className="mt-5 flex items-center gap-4">
+                            {SOCIALS.map(({ name: label, icon: Icon, href }) => (
+                                <li key={label}>
+                                    <a
+                                        href={href}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        aria-label={label}
+                                        className="flex h-11 w-11 items-center justify-center rounded-full text-white transition-colors hover:bg-white/10"
+                                    >
+                                        <Icon size={26} weight="fill" />
+                                    </a>
+                                </li>
+                            ))}
+                        </ul>
                     </div>
                 </div>
 
-                <div className="mt-14 flex flex-col gap-2 border-t border-[#fff9f4]/15 pt-6 text-xs text-[#fff9f4]/55 sm:flex-row sm:items-center sm:justify-between">
-                    <p>© {year} {name}. Bagian dari jaringan Smart Village Kecamatan Bayan.</p>
-                    <p>Menjaga warisan Sasak tetap dekat, tetap hidup.</p>
-                </div>
+                <p className="mt-12 text-center font-sans text-[15px] text-[#fff9f4]/75">
+                    KKN PPM UGM Lembaran Bayan 2026
+                </p>
             </Container>
         </footer>
     );
