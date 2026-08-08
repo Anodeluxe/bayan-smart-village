@@ -12,6 +12,9 @@ import { MapPin } from "@phosphor-icons/react";
 const STYLE = "https://basemaps.cartocdn.com/gl/voyager-gl-style/style.json";
 
 const coord = (value) => {
+    // `Number(null)` is 0, not NaN, so a missing coordinate would otherwise
+    // pass this check and the map would render centred on Null Island.
+    if (value === null || value === undefined || value === "") return null;
     const n = Number(value);
     return Number.isFinite(n) ? n : null;
 };
