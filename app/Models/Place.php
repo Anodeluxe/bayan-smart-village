@@ -25,13 +25,18 @@ class Place extends Model
         'longitude',
         'phone_number',
         'image_url',
-        'custom_fields'
+        'custom_fields',
+        'opening_hours',
+        'ticket_price',
+        'facilities',
+        'contact_name',
     ];
 
     protected $casts = [
         'custom_fields' => 'json',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
+        'facilities' => 'array',
     ];
 
     public function village(): BelongsTo
