@@ -9,12 +9,34 @@ use App\Models\Image;
 use App\Models\Offer;
 use App\Models\Place;
 use App\Models\Sme;
+use App\Support\JsonLd;
+use App\Support\Seo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
 
 class VillagePageController extends Controller
 {
+    /**
+     * Breadcrumbs come back in two shapes from one list: `breadcrumbs` (relative
+     * hrefs, for the on-page <Breadcrumbs> nav via Inertia Link) and the
+     * absolute-URL BreadcrumbList JSON-LD block schema.org requires.
+     *
+     * @param  array<int, array{label: string, href: ?string}>  $items
+     */
+    private function breadcrumbs(array $items): array
+    {
+        $base = request()->getSchemeAndHttpHost();
+
+        return [
+            'items' => $items,
+            'jsonld' => JsonLd::breadcrumbList(array_map(
+                fn ($item) => ['label' => $item['label'], 'href' => isset($item['href']) ? $base.$item['href'] : null],
+                $items
+            )),
+        ];
+    }
+
     public function home(Request $request)
     {
         $village = $request->attributes->get('village');
@@ -156,6 +178,9 @@ class VillagePageController extends Controller
                 ];
             });
 
+        $base = request()->getSchemeAndHttpHost();
+        $ogImage = $village->image_url ?: $featuredImages->first()?->image_url;
+
         return Inertia::render('Village/Home', [
             'village' => [
                 'id' => $village->id,
@@ -183,6 +208,17 @@ class VillagePageController extends Controller
                 'sme_places_count' => $featuredPlaces->where('category.type', 'product')->count(),
                 'total_places_count' => $featuredPlaces->count(),
             ],
+            'seo' => Seo::build([
+                'title' => "{$village->name} — Desa Wisata Kaki Rinjani",
+                'description' => $village->description
+                    ?: "{$village->name}, desa Sasak tradisional di Kecamatan Bayan, Lombok Utara.",
+                'image' => $ogImage,
+                'jsonld' => [
+                    JsonLd::website($base, $village->name, $base.'/products?search={search_term_string}'),
+                    JsonLd::organization($village, $base),
+                    JsonLd::webPage($base.'/', $village->name, $village->description),
+                ],
+            ]),
         ]);
     }
 
@@ -214,6 +250,11 @@ class VillagePageController extends Controller
 
         $articles = $query->latest('published_at')->paginate(12);
 
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'Stories'],
+        ]);
+
         return Inertia::render('Village/Articles/Index', [
             'village' => $village,
             'articles' => $articles,
@@ -222,6 +263,24 @@ class VillagePageController extends Controller
                 'category' => $request->get('category', ''),
                 'sort' => $request->get('sort', 'newest'),
             ],
+            'breadcrumbs' => $crumbs['items'],
+            'seo' => Seo::forFilteredIndex([
+                'title' => "Stories — {$village->name}",
+                'description' => "News, culture, and everyday life from {$village->name}.",
+                'path' => '/articles',
+                'jsonld' => [
+                    JsonLd::collectionPage(
+                        request()->getSchemeAndHttpHost().'/articles',
+                        "Stories — {$village->name}",
+                        "News, culture, and everyday life from {$village->name}.",
+                        $articles->total()
+                    ),
+                    $crumbs['jsonld'],
+                ],
+            ], $request->filled('search') || $request->filled('category'), [
+                'current_page' => $articles->currentPage(),
+                'last_page' => $articles->lastPage(),
+            ]),
         ]);
     }
 
@@ -246,10 +305,29 @@ class VillagePageController extends Controller
             ->take(3)
             ->get();
 
+        $base = request()->getSchemeAndHttpHost();
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'Stories', 'href' => '/articles'],
+            ['label' => $article->title],
+        ]);
+
         return Inertia::render('Village/Articles/Show', [
             'village' => $village,
             'article' => $article,
             'relatedArticles' => $relatedArticles,
+            'breadcrumbs' => $crumbs['items'],
+            'seo' => Seo::build([
+                'title' => "{$article->title} — {$village->name}",
+                'description' => $article->content,
+                'image' => $article->cover_image_url,
+                'type' => 'article',
+                'path' => "/articles/{$article->slug}",
+                'jsonld' => [
+                    JsonLd::article($article, $base."/articles/{$article->slug}", $village->name, $village->image_url),
+                    $crumbs['jsonld'],
+                ],
+            ]),
         ]);
     }
 
@@ -317,6 +395,11 @@ class VillagePageController extends Controller
             ->having('offers_count', '>', 0)
             ->get();
 
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'Market'],
+        ]);
+
         return Inertia::render('Village/Products/Index', [
             'village' => $village,
             'products' => $products,
@@ -327,6 +410,24 @@ class VillagePageController extends Controller
                 'availability' => $request->get('availability', ''),
                 'sort' => $request->get('sort', 'featured'),
             ],
+            'breadcrumbs' => $crumbs['items'],
+            'seo' => Seo::forFilteredIndex([
+                'title' => "Market — {$village->name}",
+                'description' => "Handmade goods and produce from {$village->name}'s small businesses.",
+                'path' => '/products',
+                'jsonld' => [
+                    JsonLd::collectionPage(
+                        request()->getSchemeAndHttpHost().'/products',
+                        "Market — {$village->name}",
+                        "Handmade goods and produce from {$village->name}'s small businesses.",
+                        $products->total()
+                    ),
+                    $crumbs['jsonld'],
+                ],
+            ], $request->filled('search') || $request->filled('category') || $request->filled('availability'), [
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+            ]),
         ]);
     }
 
@@ -366,10 +467,29 @@ class VillagePageController extends Controller
             ->take(4)
             ->get();
 
+        $base = request()->getSchemeAndHttpHost();
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'Market', 'href' => '/products'],
+            ['label' => $product->name],
+        ]);
+
         return Inertia::render('Village/Products/Show', [
             'village' => $village,
             'product' => $product,
             'relatedProducts' => $relatedProducts,
+            'breadcrumbs' => $crumbs['items'],
+            'seo' => Seo::build([
+                'title' => "{$product->name} — {$village->name}",
+                'description' => $product->short_description ?: $product->description,
+                'image' => $product->primary_image_url,
+                'type' => 'product',
+                'path' => "/products/{$product->slug}",
+                'jsonld' => [
+                    JsonLd::product($product, $base."/products/{$product->slug}", $village->name),
+                    $crumbs['jsonld'],
+                ],
+            ]),
         ]);
     }
 
@@ -422,10 +542,30 @@ class VillagePageController extends Controller
                 'sme' => $activity->sme ? ['name' => $activity->sme->name] : null,
             ]);
 
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'Pariwisata'],
+        ]);
+
         return Inertia::render('Village/Places/Index', [
             'village' => $village,
             'places' => $places,
             'activities' => $activities,
+            'breadcrumbs' => $crumbs['items'],
+            'seo' => Seo::build([
+                'title' => "Pariwisata — {$village->name}",
+                'description' => "Destinasi, situs adat, dan aktivitas wisata di {$village->name}.",
+                'path' => '/places',
+                'jsonld' => [
+                    JsonLd::collectionPage(
+                        request()->getSchemeAndHttpHost().'/places',
+                        "Pariwisata — {$village->name}",
+                        "Destinasi, situs adat, dan aktivitas wisata di {$village->name}.",
+                        $places->count()
+                    ),
+                    $crumbs['jsonld'],
+                ],
+            ]),
         ]);
     }
 
@@ -473,10 +613,48 @@ class VillagePageController extends Controller
             }),
         ];
 
+        $base = request()->getSchemeAndHttpHost();
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'Pariwisata', 'href' => '/places'],
+            ['label' => $place->name],
+        ]);
+
+        $categoryName = mb_strtolower($place->category?->name ?? '');
+        $isLodging = (bool) preg_match('/penginapan|homestay|losmen|villa|hotel/', $categoryName);
+        $businessType = $isLodging ? 'LodgingBusiness' : ($placeContext['is_service_place'] ? 'TouristDestination' : 'LocalBusiness');
+
+        $placeJsonLd = JsonLd::localBusiness($businessType, [
+            '@id' => $base."/places/{$place->slug}",
+            'name' => $place->name,
+            'description' => $place->description,
+            'image' => $place->image_url,
+            'telephone' => $place->phone_number,
+            'address' => $place->address ? [
+                '@type' => 'PostalAddress',
+                'streetAddress' => $place->address,
+                'addressRegion' => 'Nusa Tenggara Barat',
+                'addressCountry' => 'ID',
+            ] : null,
+            'geo' => ($place->latitude && $place->longitude) ? [
+                '@type' => 'GeoCoordinates',
+                'latitude' => (string) $place->latitude,
+                'longitude' => (string) $place->longitude,
+            ] : null,
+        ]);
+
         return Inertia::render('Village/Places/Show', [
             'village' => $village,
             'place' => $place,
             'placeContext' => $placeContext,
+            'breadcrumbs' => $crumbs['items'],
+            'seo' => Seo::build([
+                'title' => "{$place->name} — {$village->name}",
+                'description' => $place->description,
+                'image' => $place->image_url,
+                'path' => "/places/{$place->slug}",
+                'jsonld' => [$placeJsonLd, $crumbs['jsonld']],
+            ]),
         ]);
     }
 
@@ -524,6 +702,11 @@ class VillagePageController extends Controller
         // Type counts across the village (for filter chips)
         $baseCount = Activity::where('village_id', $village->id)->where('is_active', true);
 
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'Aktivitas'],
+        ]);
+
         return Inertia::render('Village/Activities/Index', [
             'village' => $village,
             'activities' => $activities,
@@ -533,6 +716,24 @@ class VillagePageController extends Controller
                 'type' => $request->get('type', ''),
                 'category' => $request->get('category', ''),
             ],
+            'breadcrumbs' => $crumbs['items'],
+            'seo' => Seo::forFilteredIndex([
+                'title' => "Aktivitas — {$village->name}",
+                'description' => "Hal-hal yang bisa dilakukan dan dipelajari di {$village->name}.",
+                'path' => '/activities',
+                'jsonld' => [
+                    JsonLd::collectionPage(
+                        request()->getSchemeAndHttpHost().'/activities',
+                        "Aktivitas — {$village->name}",
+                        "Hal-hal yang bisa dilakukan dan dipelajari di {$village->name}.",
+                        $activities->total()
+                    ),
+                    $crumbs['jsonld'],
+                ],
+            ], $request->filled('search') || $request->filled('type') || $request->filled('category'), [
+                'current_page' => $activities->currentPage(),
+                'last_page' => $activities->lastPage(),
+            ]),
             'activityTypes' => [
                 'do' => [
                     'label' => 'DO',
@@ -572,10 +773,35 @@ class VillagePageController extends Controller
             ->take(3)
             ->get();
 
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'Aktivitas', 'href' => '/activities'],
+            ['label' => $activity->name],
+        ]);
+
         return Inertia::render('Village/Activities/Show', [
             'village' => $village,
             'activity' => $activity,
             'relatedActivities' => $relatedActivities,
+            'breadcrumbs' => $crumbs['items'],
+            // No Event JSON-LD here on purpose: schema.org Event requires a real
+            // startDate, and Activity has no scheduling data — fabricating one
+            // risks a Google structured-data manual action. WebPage + breadcrumbs
+            // only, until real dates exist.
+            'seo' => Seo::build([
+                'title' => "{$activity->name} — {$village->name}",
+                'description' => $activity->short_description ?: $activity->description,
+                'image' => $activity->image_url,
+                'path' => "/activities/{$activity->slug}",
+                'jsonld' => [
+                    JsonLd::webPage(
+                        request()->getSchemeAndHttpHost()."/activities/{$activity->slug}",
+                        $activity->name,
+                        $activity->short_description
+                    ),
+                    $crumbs['jsonld'],
+                ],
+            ]),
         ]);
     }
 
@@ -588,6 +814,12 @@ class VillagePageController extends Controller
             ->orderBy('sort_order')
             ->orderBy('created_at')
             ->paginate(24);
+
+        $base = request()->getSchemeAndHttpHost();
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'Galeri'],
+        ]);
 
         // `Inertia::merge` makes each subsequent page APPEND to `photos` rather
         // than replace it, which is what lets the page grow as the user scrolls
@@ -609,6 +841,23 @@ class VillagePageController extends Controller
                 'hasMore' => $paginator->hasMorePages(),
                 'total' => $paginator->total(),
             ],
+            'breadcrumbs' => $crumbs['items'],
+            'seo' => Seo::build([
+                'title' => "Galeri — {$village->name}",
+                'description' => "Kumpulan foto suasana, tempat, dan kegiatan di {$village->name}.",
+                'path' => '/gallery',
+                'jsonld' => [
+                    JsonLd::imageGallery(
+                        $base.'/gallery',
+                        "Galeri — {$village->name}",
+                        collect($paginator->items())->map(fn (Image $image) => [
+                            'url' => $image->image_url,
+                            'caption' => $image->caption,
+                        ])->all()
+                    ),
+                    $crumbs['jsonld'],
+                ],
+            ]),
         ]);
     }
 
@@ -674,6 +923,11 @@ class VillagePageController extends Controller
             ->orderBy('name')
             ->get();
 
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'UMKM'],
+        ]);
+
         return Inertia::render('Village/SMEs/Index', [
             'village' => $village,
             'smes' => $smes,
@@ -684,6 +938,24 @@ class VillagePageController extends Controller
                 'place' => $request->get('place', ''),
                 'sort' => $sort,
             ],
+            'breadcrumbs' => $crumbs['items'],
+            'seo' => Seo::forFilteredIndex([
+                'title' => "UMKM — {$village->name}",
+                'description' => "Katalog usaha dan UMKM warga {$village->name}.",
+                'path' => '/smes',
+                'jsonld' => [
+                    JsonLd::collectionPage(
+                        request()->getSchemeAndHttpHost().'/smes',
+                        "UMKM — {$village->name}",
+                        "Katalog usaha dan UMKM warga {$village->name}.",
+                        $smes->total()
+                    ),
+                    $crumbs['jsonld'],
+                ],
+            ], $request->filled('search') || $request->filled('type') || $request->filled('place'), [
+                'current_page' => $smes->currentPage(),
+                'last_page' => $smes->lastPage(),
+            ]),
         ]);
     }
 
@@ -718,9 +990,50 @@ class VillagePageController extends Controller
             ])
             ->firstOrFail();
 
+        $base = request()->getSchemeAndHttpHost();
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'UMKM', 'href' => '/smes'],
+            ['label' => $sme->name],
+        ]);
+
+        $dayAbbr = ['Sunday' => 'Su', 'Monday' => 'Mo', 'Tuesday' => 'Tu', 'Wednesday' => 'We', 'Thursday' => 'Th', 'Friday' => 'Fr', 'Saturday' => 'Sa'];
+        $openingHours = collect($sme->business_hours ?? [])
+            ->filter(fn ($day) => is_array($day) && empty($day['closed']))
+            ->map(fn ($day, $name) => isset($dayAbbr[$name])
+                ? "{$dayAbbr[$name]} ".($day['open'] ?? '09:00').'-'.($day['close'] ?? '17:00')
+                : null)
+            ->filter()
+            ->values()
+            ->all();
+
+        $smeJsonLd = JsonLd::localBusiness('LocalBusiness', [
+            '@id' => $base."/smes/{$sme->slug}",
+            'name' => $sme->name,
+            'description' => $sme->description,
+            'image' => $sme->logo_url,
+            'telephone' => $sme->contact_phone,
+            'email' => $sme->contact_email,
+            'openingHours' => $openingHours ?: null,
+            'address' => $sme->place?->address ? [
+                '@type' => 'PostalAddress',
+                'streetAddress' => $sme->place->address,
+                'addressRegion' => 'Nusa Tenggara Barat',
+                'addressCountry' => 'ID',
+            ] : null,
+        ]);
+
         return Inertia::render('Village/SMEs/Show', [
             'village' => $village,
             'sme' => $sme,
+            'breadcrumbs' => $crumbs['items'],
+            'seo' => Seo::build([
+                'title' => "{$sme->name} — {$village->name}",
+                'description' => $sme->description,
+                'image' => $sme->logo_url,
+                'path' => "/smes/{$sme->slug}",
+                'jsonld' => [$smeJsonLd, $crumbs['jsonld']],
+            ]),
         ]);
     }
 
@@ -738,8 +1051,23 @@ class VillagePageController extends Controller
             404
         );
 
+        $crumbs = $this->breadcrumbs([
+            ['label' => $village->name, 'href' => '/'],
+            ['label' => 'Peta'],
+        ]);
+
         return Inertia::render('Village/Peta', [
             'village' => $village,
+            'breadcrumbs' => $crumbs['items'],
+            // A utility map, not indexable content — noindex, but still linked
+            // (follow) so crawlers can reach everything it links to.
+            'seo' => Seo::build([
+                'title' => "Peta — {$village->name}",
+                'description' => "Peta interaktif {$village->name} — wisata, homestay, UMKM, kawasan adat.",
+                'robots' => 'noindex,follow',
+                'path' => '/peta',
+                'jsonld' => [$crumbs['jsonld']],
+            ]),
         ]);
     }
 }

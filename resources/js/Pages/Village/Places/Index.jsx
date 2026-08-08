@@ -11,7 +11,6 @@
 //               unreadable buried in a photo overlay, so everything sits inline
 //               and there is no modal.
 import { useState } from "react";
-import { Head } from "@inertiajs/react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
     Clock,
@@ -31,6 +30,7 @@ import PlaceCard from "@/Components/Landing/PlaceCard";
 import Container from "@/Components/ui/Container";
 import Reveal, { RevealItem } from "@/Components/ui/Reveal";
 import { springHero } from "@/Components/ui/motion";
+import Seo from "@/Components/Seo";
 
 // Space in the filename must be encoded or the request 404s.
 const HERO_IMG = "/DSC_2571%201.png";
@@ -203,18 +203,13 @@ const ActivityRow = ({ activity, flip }) => {
 };
 
 /* ----------------------------------- Page ------------------------------------ */
-const PlacesPage = ({ village, places = [], activities = [] }) => {
+const PlacesPage = ({ village, places = [], activities = [], seo }) => {
     const [selectedPlace, setSelectedPlace] = useState(null);
     const name = village?.name || "Desa";
 
     return (
         <div data-village={village?.slug} className="min-h-[100dvh] bg-white text-black">
-            <Head title={`Pariwisata — ${name}`}>
-                <meta
-                    name="description"
-                    content={`Destinasi, situs adat, dan aktivitas wisata di ${name}.`}
-                />
-            </Head>
+            <Seo seo={seo} />
 
             <a
                 href="#main"

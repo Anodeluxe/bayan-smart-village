@@ -1,6 +1,6 @@
 // resources/js/Pages/Articles/Index.jsx
 import React, { useState, useEffect } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
 import {
     motion,
     AnimatePresence,
@@ -219,8 +219,6 @@ const ArticlesPage = ({ village, articles, filters = {} }) => {
 
     return (
         <MainLayout title="Articles">
-            <Head title={`Articles - ${village?.name}`} />
-
             {/* Media Background with blur for content sections */}
             <MediaBackground
                 context="articles"
@@ -259,6 +257,7 @@ const ArticlesPage = ({ village, articles, filters = {} }) => {
                     <div className="max-w-4xl px-6">
                         {/* Breadcrumb */}
                         <motion.nav
+                            aria-label="Breadcrumb"
                             className="mb-8"
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -272,7 +271,7 @@ const ArticlesPage = ({ village, articles, filters = {} }) => {
                                     {village.name}
                                 </Link>
                                 <span>/</span>
-                                <span className="text-white">Articles</span>
+                                <span aria-current="page" className="text-white">Articles</span>
                             </div>
                         </motion.nav>
 

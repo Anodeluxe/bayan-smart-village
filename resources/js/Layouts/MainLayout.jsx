@@ -1,7 +1,7 @@
 // resources/js/Layouts/MainLayout.jsx
 // Sasak Heritage Editorial chrome — light sand header + editorial footer.
 import { useState } from "react";
-import { Head, Link, usePage } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import {
     motion,
     AnimatePresence,
@@ -19,6 +19,7 @@ import {
 } from "@phosphor-icons/react";
 import Container from "@/Components/ui/Container";
 import { spring } from "@/Components/ui/motion";
+import Seo from "@/Components/Seo";
 
 const NAV = [
     { name: "Home", href: "/" },
@@ -61,21 +62,7 @@ export default function MainLayout({ children, title = "", description = "" }) {
 
     return (
         <div data-village={village?.slug} className="flex min-h-[100dvh] flex-col bg-sand text-ink">
-            <Head>
-                <title>
-                    {title
-                        ? `${title} — ${villageName}`
-                        : `${villageName} — Sasak Heritage Village`}
-                </title>
-                <meta
-                    name="description"
-                    content={
-                        description ||
-                        village?.description ||
-                        `${villageName}, a traditional Sasak village in the foothills of Rinjani, North Lombok.`
-                    }
-                />
-            </Head>
+            <Seo seo={props.seo} title={title} description={description} village={village} />
 
             {/* Skip link for keyboard users */}
             <a

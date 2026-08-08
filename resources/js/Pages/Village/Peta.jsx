@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Head } from "@inertiajs/react";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import Navbar, { NAVBAR_COMPACT_H } from "@/Components/Landing/Navbar";
+import Seo from "@/Components/Seo";
 
 // ── Haversine distance (meters) ────────────────────────────────────────────
 function haversine(lat1, lon1, lat2, lon2) {
@@ -208,7 +208,7 @@ const POPUP_STYLES = `
 `;
 
 // ── Page ───────────────────────────────────────────────────────────────────
-const Peta = ({ village }) => {
+const Peta = ({ village, seo }) => {
     // Survey data is per-village (public/webgis/{slug}/); the marker and popup
     // icons are generic UI and stay shared at /webgis/icons/.
     const base = `/webgis/${village?.slug ?? ""}`;
@@ -430,9 +430,7 @@ const Peta = ({ village }) => {
 
     return (
         <div className="flex h-screen flex-col overflow-hidden bg-white" style={{ fontFamily: "Poppins, sans-serif" }}>
-            <Head title={`Peta — ${village?.name || "Desa"}`}>
-                <meta name="description" content={`Peta interaktif ${village?.name || "desa"} — wisata, homestay, UMKM, kawasan adat.`} />
-            </Head>
+            <Seo seo={seo} />
 
             <Navbar village={village} active="Peta" compact />
 

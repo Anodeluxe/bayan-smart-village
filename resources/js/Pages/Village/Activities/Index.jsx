@@ -1,6 +1,6 @@
 // resources/js/Pages/Village/Activities/Index.jsx
 import React, { useState, useEffect } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import MainLayout from "@/Layouts/MainLayout";
 import MediaBackground from "@/Components/MediaBackground";
@@ -109,8 +109,6 @@ const ActivitiesPage = ({
 
     return (
         <MainLayout title="Activities">
-            <Head title={`Aktivitas - ${village?.name}`} />
-
             <MediaBackground
                 context="activities"
                 village={village}
@@ -145,6 +143,7 @@ const ActivitiesPage = ({
                 <div className="absolute inset-0 flex items-center justify-center text-center z-20 flex-col gap-4">
                     <div className="max-w-4xl px-6">
                         <motion.nav
+                            aria-label="Breadcrumb"
                             className="mb-8"
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
@@ -158,7 +157,7 @@ const ActivitiesPage = ({
                                     {village.name}
                                 </Link>
                                 <span>/</span>
-                                <span className="text-white">Aktivitas</span>
+                                <span aria-current="page" className="text-white">Aktivitas</span>
                             </div>
                         </motion.nav>
 

@@ -1,6 +1,6 @@
 // resources/js/Pages/Village/SMEs/Show.jsx
 import React, { useEffect, useRef, useState } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
 import {
     motion,
     useScroll,
@@ -204,8 +204,6 @@ export default function SMEShowPage({ village, sme }) {
 
     return (
         <MainLayout title={sme.name} description={sme.description}>
-            <Head title={`${sme.name} - ${village.name}`} />
-
             {/* Media Background */}
             <MediaBackground
                 context="smes"
@@ -239,6 +237,7 @@ export default function SMEShowPage({ village, sme }) {
                 <div className="relative z-10 text-center max-w-5xl mx-auto px-6 py-20">
                     {/* Breadcrumb */}
                     <motion.nav
+                        aria-label="Breadcrumb"
                         className="mb-8"
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -259,7 +258,7 @@ export default function SMEShowPage({ village, sme }) {
                                 Businesses
                             </Link>
                             <span>/</span>
-                            <span className="text-white">{sme.name}</span>
+                            <span aria-current="page" className="text-white">{sme.name}</span>
                         </div>
                     </motion.nav>
 
@@ -608,8 +607,9 @@ export default function SMEShowPage({ village, sme }) {
                                             src={image.image_url}
                                             alt={
                                                 image.caption ||
-                                                `Gallery image ${index + 1}`
+                                                `${sme.name} — foto ${index + 1}`
                                             }
+                                            loading="lazy"
                                             className="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-300"
                                         />
                                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">

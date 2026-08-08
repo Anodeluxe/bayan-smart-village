@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
 import {
     motion,
     useScroll,
@@ -203,8 +203,6 @@ export default function PlaceShowPage({ village, place, placeContext }) {
 
     return (
         <MainLayout title={place.name} description={place.description}>
-            <Head title={`${place.name} - ${village.name}`} />
-
             {/* Media Background */}
             <MediaBackground
                 context="places"
@@ -238,6 +236,7 @@ export default function PlaceShowPage({ village, place, placeContext }) {
                 <div className="relative z-10 text-center max-w-5xl mx-auto px-6 py-20">
                     {/* Breadcrumb */}
                     <motion.nav
+                        aria-label="Breadcrumb"
                         className="mb-8"
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -258,7 +257,7 @@ export default function PlaceShowPage({ village, place, placeContext }) {
                                 Places
                             </Link>
                             <span>/</span>
-                            <span className="text-white">{place.name}</span>
+                            <span aria-current="page" className="text-white">{place.name}</span>
                         </div>
                     </motion.nav>
 
@@ -657,8 +656,9 @@ export default function PlaceShowPage({ village, place, placeContext }) {
                                             src={image.image_url}
                                             alt={
                                                 image.caption ||
-                                                `Gallery image ${index + 1}`
+                                                `${place.name} — foto ${index + 1}`
                                             }
+                                            loading="lazy"
                                             className="w-full h-64 object-cover group-hover:scale-110 transition-transform duration-300"
                                         />
                                         <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">

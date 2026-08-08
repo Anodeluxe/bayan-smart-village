@@ -1,7 +1,7 @@
 // resources/js/Pages/Village/Products/Show.jsx
 // Sasak Heritage Editorial product detail. See ./DESIGN.md.
 import { useState } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
 import { AnimatePresence } from "framer-motion";
 import {
     Storefront,
@@ -137,12 +137,10 @@ const ProductShowPage = ({ village, product, relatedProducts = [] }) => {
 
     return (
         <MainLayout title={product.name}>
-            <Head title={`${product.name} — ${village?.name || "Bayan"}`} />
-
             {/* Breadcrumb band */}
             <div className="border-b border-border bg-sand-deep pt-[72px]">
                 <Container className="py-5">
-                    <nav className="flex flex-wrap items-center gap-2 text-sm text-muted">
+                    <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-2 text-sm text-muted">
                         <Link href="/" className="hover:text-clay">
                             {village?.name || "Bayan"}
                         </Link>
@@ -151,7 +149,7 @@ const ProductShowPage = ({ village, product, relatedProducts = [] }) => {
                             Market
                         </Link>
                         <span aria-hidden="true">/</span>
-                        <span className="text-ink">{product.name}</span>
+                        <span aria-current="page" className="text-ink">{product.name}</span>
                     </nav>
                 </Container>
             </div>

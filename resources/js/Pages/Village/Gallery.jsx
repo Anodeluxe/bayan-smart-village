@@ -8,7 +8,7 @@
 // controller returns `photos` through Inertia::merge, so each fetch appends to
 // the list instead of replacing it.
 import { useState } from "react";
-import { Head, WhenVisible } from "@inertiajs/react";
+import { WhenVisible } from "@inertiajs/react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { ImageSquare, CircleNotch } from "@phosphor-icons/react";
 import Navbar from "@/Components/Landing/Navbar";
@@ -20,6 +20,8 @@ import Reveal, { RevealItem } from "@/Components/ui/Reveal";
 import Lightbox from "@/Components/ui/Lightbox";
 import { springHero } from "@/Components/ui/motion";
 import HERO_FALLBACK from "@/assets/landing/hero.jpg";
+import Seo from "@/Components/Seo";
+import Breadcrumbs from "@/Components/Breadcrumbs";
 
 /* ---------------------------------- Hero ------------------------------------ */
 // Deliberately ~60dvh, not a full-height hero: the first row of photos should
@@ -111,7 +113,7 @@ const EmptyState = ({ name }) => (
 );
 
 /* ----------------------------------- Page ------------------------------------ */
-const GalleryPage = ({ village, photos = [], pagination = {} }) => {
+const GalleryPage = ({ village, photos = [], pagination = {}, seo, breadcrumbs = [] }) => {
     const [lightboxIndex, setLightboxIndex] = useState(null);
     const name = village?.name || "Desa";
 
@@ -124,12 +126,7 @@ const GalleryPage = ({ village, photos = [], pagination = {} }) => {
 
     return (
         <div data-village={village?.slug} className="min-h-[100dvh] bg-white text-black">
-            <Head title={`Galeri — ${name}`}>
-                <meta
-                    name="description"
-                    content={`Kumpulan foto suasana, tempat, dan kegiatan di ${name}.`}
-                />
-            </Head>
+            <Seo seo={seo} />
 
             <a
                 href="#main"
@@ -148,6 +145,7 @@ const GalleryPage = ({ village, photos = [], pagination = {} }) => {
                     <GoldBlur className="-right-40 bottom-0 h-[550px] w-[550px]" />
 
                     <Container className="relative">
+                        <Breadcrumbs items={breadcrumbs} className="mb-6" />
                         {photos.length === 0 ? (
                             <EmptyState name={name} />
                         ) : (

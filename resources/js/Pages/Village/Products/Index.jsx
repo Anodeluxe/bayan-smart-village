@@ -1,7 +1,7 @@
 // resources/js/Pages/Village/Products/Index.jsx
 // Sasak Heritage Editorial product catalogue. See ./DESIGN.md.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
 import { Basket } from "@phosphor-icons/react";
 import MainLayout from "@/Layouts/MainLayout";
 import Container from "@/Components/ui/Container";
@@ -125,18 +125,16 @@ const ProductsPage = ({ village, products, categories = [], filters = {} }) => {
 
     return (
         <MainLayout title="Market">
-            <Head title={`Market — ${village?.name || "Bayan"}`} />
-
             {/* Header band */}
             <section className="border-b border-border bg-sand-deep pt-[72px]">
                 <Container className="py-14 md:py-20">
                     <Reveal>
-                        <nav className="mb-6 flex items-center gap-2 text-sm text-muted">
+                        <nav aria-label="Breadcrumb" className="mb-6 flex items-center gap-2 text-sm text-muted">
                             <Link href="/" className="hover:text-clay">
                                 {village?.name || "Bayan"}
                             </Link>
                             <span aria-hidden="true">/</span>
-                            <span className="text-ink">Market</span>
+                            <span aria-current="page" className="text-ink">Market</span>
                         </nav>
                         <Eyebrow>From the makers</Eyebrow>
                         <h1 className="mt-5 max-w-[16ch] font-display text-4xl font-semibold leading-[1.02] tracking-tight text-ink md:text-6xl">

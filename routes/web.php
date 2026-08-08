@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\ExternalLinkController;
 use App\Http\Controllers\OfferController;
+use App\Http\Controllers\RobotsController;
+use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StuntingCalculatorController;
 use App\Http\Controllers\VillagePageController;
 use App\Http\Controllers\MediaController;
@@ -13,8 +15,41 @@ use Illuminate\Support\Facades\Log;
 // Get the base domain from config
 $baseDomain = config('app.domain', 'kecamatanbayan.id');
 
+// SEO: robots.txt, sitemap.xml, and site.webmanifest are registered on every
+// domain group below (main, village wildcard, custom domain) rather than
+// served as static public/ files, so each host gets independently correct
+// content — robots.txt differs (main domain blocks /admin, villages don't),
+// sitemap.xml is always scoped to the current host's own village, and the
+// manifest's name/icon follow the resolved per-village favicon.
+$manifestRoute = function (Request $request) {
+    $village = $request->attributes->get('village');
+    $slug = $village?->slug;
+    $name = $village?->name ?? config('app.name', 'Smart Village');
+    $icon = $slug && \Illuminate\Support\Facades\File::exists(public_path("favicons/{$slug}.png"))
+        ? "/favicons/{$slug}.png"
+        : '/favicons/default.png';
+
+    return response()->json([
+        'name' => $name,
+        'short_name' => \Illuminate\Support\Str::limit($name, 12, ''),
+        'icons' => [
+            ['src' => $icon, 'sizes' => '512x512', 'type' => 'image/png', 'purpose' => 'any maskable'],
+        ],
+        'theme_color' => '#EFE9DD',
+        'background_color' => '#EFE9DD',
+        'display' => 'standalone',
+        'start_url' => '/',
+    ])->header('Content-Type', 'application/manifest+json');
+};
+
 // Define main domain routes function
-$mainDomainRoutes = function () use ($baseDomain) {
+$mainDomainRoutes = function () use ($baseDomain, $manifestRoute) {
+    // SEO: robots.txt / sitemap.xml / manifest for the main domain (and
+    // reserved subdomains, which reuse this same route group below).
+    Route::get('/robots.txt', [RobotsController::class, 'show'])->name('robots');
+    Route::get('/sitemap.xml', [SitemapController::class, 'index'])->name('sitemap.index');
+    Route::get('/site.webmanifest', $manifestRoute)->name('manifest');
+
     // Stunting Calculator Routes
     Route::prefix('stunting-calculator')->name('stunting.')->group(function () {
         Route::get('/', [StuntingCalculatorController::class, 'index'])->name('index');
@@ -105,7 +140,12 @@ if (app()->environment('local')) {
 // Routes for village subdomains (e.g., village-name.kecamatanbayan.id)
 Route::domain('{village}.' . $baseDomain)
     ->middleware([ResolveVillageSubdomain::class])
-    ->group(function () {
+    ->group(function () use ($manifestRoute) {
+        // SEO: robots.txt / sitemap.xml / manifest scoped to this village.
+        Route::get('/robots.txt', [RobotsController::class, 'show'])->name('village.robots');
+        Route::get('/sitemap.xml', [SitemapController::class, 'village'])->name('village.sitemap');
+        Route::get('/site.webmanifest', $manifestRoute)->name('village.manifest');
+
         // Village homepage
         Route::get('/', [VillagePageController::class, 'home'])->name('village.home');
 
@@ -446,7 +486,12 @@ try {
     foreach ($villagesWithCustomDomains as $village) {
         Route::domain($village->domain)
             ->middleware([ResolveVillageSubdomain::class])
-            ->group(function () use ($village) {
+            ->group(function () use ($village, $manifestRoute) {
+                // SEO: robots.txt / sitemap.xml / manifest scoped to this village.
+                Route::get('/robots.txt', [RobotsController::class, 'show'])->name("custom.{$village->slug}.robots");
+                Route::get('/sitemap.xml', [SitemapController::class, 'village'])->name("custom.{$village->slug}.sitemap");
+                Route::get('/site.webmanifest', $manifestRoute)->name("custom.{$village->slug}.manifest");
+
                 // Custom domain routes - same as subdomain routes
                 Route::get('/', [VillagePageController::class, 'home'])->name("custom.{$village->slug}.home");
 

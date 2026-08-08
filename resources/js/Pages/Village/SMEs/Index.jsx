@@ -10,7 +10,6 @@
 // about Sasak "Londong Abang" cloth) as static content, not fabricated
 // placeholder copy.
 import { useState } from "react";
-import { Head, Link } from "@inertiajs/react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import Navbar from "@/Components/Landing/Navbar";
 import Footer from "@/Components/Landing/Footer";
@@ -21,6 +20,7 @@ import Pagination from "@/Components/Pagination";
 import { springHero } from "@/Components/ui/motion";
 import HERO_IMG from "@/assets/landing/hero-umkm.jpg";
 import TOKO_IMG from "@/assets/landing/toko.jpg";
+import Seo from "@/Components/Seo";
 
 /* ---------------------------------- Hero ------------------------------------ */
 const Hero = () => {
@@ -134,18 +134,13 @@ const Katalog = ({ smes, paginationData, onSelectSme }) => {
 };
 
 /* ----------------------------------- Page ------------------------------------ */
-const SMEsIndex = ({ village, smes }) => {
+const SMEsIndex = ({ village, smes, seo }) => {
     const [selectedSme, setSelectedSme] = useState(null);
     const smesData = smes?.data || [];
 
     return (
         <div data-village={village?.slug} className="min-h-[100dvh] bg-white text-black">
-            <Head title={`UMKM — ${village?.name || "Desa"}`}>
-                <meta
-                    name="description"
-                    content={`Katalog usaha dan UMKM warga ${village?.name || "desa"}.`}
-                />
-            </Head>
+            <Seo seo={seo} />
 
             <a
                 href="#main"

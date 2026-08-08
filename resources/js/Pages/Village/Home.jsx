@@ -14,7 +14,8 @@
 // UMKM card photo — is the literal Figma export, resized into
 // public/images/landing/.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Head, Link, usePage } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
+import Seo from "@/Components/Seo";
 import {
     motion,
     AnimatePresence,
@@ -955,6 +956,7 @@ const Home = ({
     featuredSmes = [],
     socialLinks = [],
     placeStats = {},
+    seo,
 }) => {
     const [lightboxIndex, setLightboxIndex] = useState(null);
     const [selectedSme, setSelectedSme] = useState(null);
@@ -969,15 +971,7 @@ const Home = ({
 
     return (
         <div data-village={village?.slug} className="min-h-[100dvh] bg-white text-black">
-            <Head title={`${village?.name || "Desa"} — Desa Wisata`}>
-                <meta
-                    name="description"
-                    content={
-                        village?.description ||
-                        `${village?.name || "Desa"}, sebuah desa Sasak tradisional di Kecamatan Bayan, Lombok Utara.`
-                    }
-                />
-            </Head>
+            <Seo seo={seo} village={village} />
 
             <a
                 href="#main"

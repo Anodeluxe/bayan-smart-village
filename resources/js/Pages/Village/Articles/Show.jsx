@@ -1,6 +1,6 @@
 // resources/js/Pages/Village/Articles/Show.jsx
 import React, { useEffect, useRef } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import { useInView } from "react-intersection-observer";
 import MainLayout from "@/Layouts/MainLayout";
@@ -28,8 +28,6 @@ const ArticleShowPage = ({ village, article, relatedArticles }) => {
 
     return (
         <MainLayout title={article.title}>
-            <Head title={`${article.title} - ${village?.name}`} />
-
             {/* Media Background */}
             <MediaBackground
                 context="articles"
@@ -63,6 +61,7 @@ const ArticleShowPage = ({ village, article, relatedArticles }) => {
                 <div className="relative z-10 text-center max-w-5xl mx-auto px-6 py-20">
                     {/* Breadcrumb */}
                     <motion.nav
+                        aria-label="Breadcrumb"
                         className="mb-8"
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -83,7 +82,7 @@ const ArticleShowPage = ({ village, article, relatedArticles }) => {
                                 Articles
                             </Link>
                             <span>/</span>
-                            <span className="text-white">{article.title}</span>
+                            <span aria-current="page" className="text-white">{article.title}</span>
                         </div>
                     </motion.nav>
 
@@ -223,7 +222,7 @@ const ArticleShowPage = ({ village, article, relatedArticles }) => {
             {/* Article Content */}
             <section id="content" className="relative py-20 bg-white">
                 <div className="container mx-auto px-6 relative z-10">
-                    <motion.div
+                    <motion.article
                         ref={contentRef}
                         initial={{ opacity: 0, y: 50 }}
                         animate={contentInView ? { opacity: 1, y: 0 } : {}}
@@ -253,11 +252,13 @@ const ArticleShowPage = ({ village, article, relatedArticles }) => {
                             </Link>
                         </nav>
 
-                        {/* Article Header */}
+                        {/* Article Header — h2: the hero above already carries this
+                            page's h1 (article.title), so this repeat of the same
+                            text is a subheading, not a second top-level heading. */}
                         <div className="mb-12">
-                            <h1 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6 leading-tight">
+                            <h2 className="text-4xl md:text-5xl font-bold text-gray-900 mb-6 leading-tight">
                                 {article.title}
-                            </h1>
+                            </h2>
 
                             {/* Article Meta */}
                             <div className="flex flex-wrap items-center gap-4 mb-8">
@@ -431,7 +432,7 @@ const ArticleShowPage = ({ village, article, relatedArticles }) => {
                                 </div>
                             </div>
                         </motion.div>
-                    </motion.div>
+                    </motion.article>
                 </div>
             </section>
 

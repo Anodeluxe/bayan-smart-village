@@ -1,6 +1,6 @@
 // resources/js/Pages/Village/Activities/Show.jsx
 import React from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Link } from "@inertiajs/react";
 import { motion, useScroll, useTransform } from "framer-motion";
 import MainLayout from "@/Layouts/MainLayout";
 import MediaBackground from "@/Components/MediaBackground";
@@ -33,8 +33,6 @@ const ActivityShow = ({ village, activity, relatedActivities = [] }) => {
 
     return (
         <MainLayout title={activity.name} description={activity.short_description}>
-            <Head title={`${activity.name} - ${village.name}`} />
-
             <MediaBackground
                 context="activities"
                 village={village}
@@ -66,6 +64,7 @@ const ActivityShow = ({ village, activity, relatedActivities = [] }) => {
             >
                 <div className="relative z-10 text-center max-w-5xl mx-auto px-6 py-20">
                     <motion.nav
+                        aria-label="Breadcrumb"
                         className="mb-8"
                         initial={{ opacity: 0, y: 20 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -86,7 +85,7 @@ const ActivityShow = ({ village, activity, relatedActivities = [] }) => {
                                 Aktivitas
                             </Link>
                             <span>/</span>
-                            <span className="text-white">{activity.name}</span>
+                            <span aria-current="page" className="text-white">{activity.name}</span>
                         </div>
                     </motion.nav>
 
