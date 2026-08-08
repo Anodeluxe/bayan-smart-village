@@ -142,6 +142,9 @@ Route::domain('{village}.' . $baseDomain)
         // Gallery
         Route::get('/gallery', [VillagePageController::class, 'gallery'])->name('village.gallery');
 
+        // Peta (WebGIS) — 404s server-side for villages with no survey (see peta())
+        Route::get('/peta', [VillagePageController::class, 'peta'])->name('village.peta');
+
         // Short link redirect for village subdomains
         Route::get('/l/{slug}', [ExternalLinkController::class, 'redirect'])
             ->name('village.short-link.redirect');
@@ -478,6 +481,8 @@ try {
                 });
 
                 Route::get('/gallery', [VillagePageController::class, 'gallery'])->name("custom.{$village->slug}.gallery");
+
+                Route::get('/peta', [VillagePageController::class, 'peta'])->name("custom.{$village->slug}.peta");
 
                 // Short link redirect for custom domains
                 Route::get('/l/{slug}', [ExternalLinkController::class, 'redirect'])
