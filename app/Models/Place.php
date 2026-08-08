@@ -24,17 +24,12 @@ class Place extends Model
         'latitude',
         'longitude',
         'phone_number',
-        'contact_name',
-        'opening_hours',
-        'ticket_price',
-        'facilities',
         'image_url',
         'custom_fields'
     ];
 
     protected $casts = [
         'custom_fields' => 'json',
-        'facilities' => 'array',
         'latitude' => 'decimal:8',
         'longitude' => 'decimal:8',
     ];
@@ -52,6 +47,11 @@ class Place extends Model
     public function smes(): HasMany
     {
         return $this->hasMany(Sme::class, 'place_id');
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class, 'place_id');
     }
 
     public function articles(): HasMany

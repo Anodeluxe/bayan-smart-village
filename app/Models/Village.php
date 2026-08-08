@@ -47,6 +47,11 @@ class Village extends Model
         return $this->hasMany(Place::class);
     }
 
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class);
+    }
+
     public function categories(): HasMany
     {
         return $this->hasMany(Category::class);

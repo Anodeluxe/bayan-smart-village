@@ -84,8 +84,7 @@ class ExternalLinkResource extends Resource
                     Forms\Components\TextInput::make('slug')
                         ->required()
                         ->maxLength(255)
-                        ->live()
-                        ->afterStateUpdated(fn($state, callable $set) => $set('slug', Str::slug($state))),
+                        ->live(),
                     Forms\Components\TextInput::make('icon')
                         ->maxLength(255)
                         ->placeholder('heroicon-o-link'),

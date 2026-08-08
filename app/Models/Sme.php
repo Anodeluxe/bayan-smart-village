@@ -17,7 +17,6 @@ class Sme extends Model
     protected $fillable = [
         'community_id',
         'place_id',
-        'location_label',
         'name',
         'slug',
         'description',
@@ -50,6 +49,11 @@ class Sme extends Model
     public function offers(): HasMany
     {
         return $this->hasMany(Offer::class);
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(Activity::class);
     }
 
     public function articles(): HasMany

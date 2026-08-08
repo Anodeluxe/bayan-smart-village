@@ -29,6 +29,16 @@ const NAV = [
     { name: "Gallery", href: "/gallery" },
 ];
 
+// Activities (DO & LEARN) only exists for villages that have any — the server
+// sends `villageHasActivities` (see AppServiceProvider) so the menu stays
+// defined once here rather than every page checking for it.
+const navFor = (villageHasActivities) => {
+    if (!villageHasActivities) return NAV;
+    const withActivities = [...NAV];
+    withActivities.splice(2, 0, { name: "Activities", href: "/activities" });
+    return withActivities;
+};
+
 const isActivePath = (href) => {
     if (typeof window === "undefined") return false;
     const path = window.location.pathname;
@@ -38,6 +48,7 @@ const isActivePath = (href) => {
 export default function MainLayout({ children, title = "", description = "" }) {
     const { props } = usePage();
     const village = props.village;
+    const navItems = navFor(props.villageHasActivities);
     const [menuOpen, setMenuOpen] = useState(false);
     const [scrolled, setScrolled] = useState(false);
     const reduce = useReducedMotion();
@@ -116,7 +127,7 @@ export default function MainLayout({ children, title = "", description = "" }) {
 
                     {/* Desktop nav */}
                     <nav className="hidden items-center gap-1 md:flex">
-                        {NAV.map((item) => {
+                        {navItems.map((item) => {
                             const active = isActivePath(item.href);
                             return (
                                 <Link
@@ -165,7 +176,7 @@ export default function MainLayout({ children, title = "", description = "" }) {
                             className="overflow-hidden border-t border-border bg-sand md:hidden"
                         >
                             <Container className="flex flex-col gap-1 py-4">
-                                {NAV.map((item) => {
+                                {navItems.map((item) => {
                                     const active = isActivePath(item.href);
                                     return (
                                         <Link
@@ -274,7 +285,7 @@ export default function MainLayout({ children, title = "", description = "" }) {
                                 Explore
                             </h2>
                             <ul className="mt-5 space-y-3">
-                                {NAV.map((item) => (
+                                {navItems.map((item) => (
                                     <li key={item.name}>
                                         <Link
                                             href={item.href}

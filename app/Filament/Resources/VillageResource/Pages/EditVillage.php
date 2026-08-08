@@ -28,6 +28,15 @@ class EditVillage extends EditRecord
             $data['image_url'] = $record->getRawOriginal('image_url');
         }
 
+        // Pisahkan daya_tarik dari blob settings untuk Repeater khusus.
+        $data = VillageResource::extractDayaTarik($data);
+
         return $data;
+    }
+
+    protected function mutateFormDataBeforeSave(array $data): array
+    {
+        // Lipat daya_tarik kembali ke settings.daya_tarik tanpa menyentuh sub-key lain.
+        return VillageResource::foldDayaTarik($data);
     }
 }

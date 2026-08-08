@@ -14,7 +14,7 @@
 // UMKM card photo — is the literal Figma export, resized into
 // public/images/landing/.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Head, Link } from "@inertiajs/react";
+import { Head, Link, usePage } from "@inertiajs/react";
 import {
     motion,
     AnimatePresence,
@@ -27,6 +27,7 @@ import {
     X,
     CaretLeft,
     CaretRight,
+    CaretDown,
     ArrowRight,
 } from "@phosphor-icons/react";
 import Container from "@/Components/ui/Container";
@@ -38,7 +39,10 @@ import SwashHeading from "@/Components/Landing/SwashHeading";
 import GoldBlur from "@/Components/Landing/GoldBlur";
 import Footer from "@/Components/Landing/Footer";
 import SmeModal from "@/Components/Landing/SmeModal";
-import { NAV, BRAND_MARKS } from "@/Components/Landing/constants";
+import PlaceCard from "@/Components/Landing/PlaceCard";
+import PlaceModal from "@/Components/Landing/PlaceModal";
+import VillageMiniMap from "@/Components/Landing/VillageMiniMap";
+import { navFor, BRAND_MARKS, villageMark } from "@/Components/Landing/constants";
 import HERO_IMG from "@/assets/landing/hero.jpg";
 import TOKO_IMG from "@/assets/landing/toko.jpg";
 import ADAT_IMG from "@/assets/landing/adat-2.jpg";
@@ -49,10 +53,20 @@ import GALLERY_IMG_4 from "@/assets/landing/gallery-4.jpg";
 import GALLERY_IMG_5 from "@/assets/landing/gallery-5.jpg";
 import GALLERY_IMG_6 from "@/assets/landing/gallery-6.jpg";
 
-// Served straight from public/ rather than bundled — these are full-resolution
-// photographs, so keeping them out of the JS asset graph avoids inlining them.
-const ABOUT_IMG_1 = "/masjidbeliq.png";
-const ABOUT_IMG_2 = "/DSC05974.JPG";
+// "Tentang" photography, per village — the pair is specific to each place, so
+// it cannot be one shared constant. Served straight from public/ rather than
+// bundled: these are full-resolution photographs.
+// Villages without their own pair fall back to Bayan's.
+const ABOUT_PHOTOS = {
+    bayan: [
+        { src: "/masjidbeliq.png", alt: "Masjid Kuno Bayan Beleq" },
+        { src: "/DSC05974.JPG", alt: null },
+    ],
+    senaru: [
+        { src: "/TiuKelep.png", alt: "Air Terjun Tiu Kelep" },
+        { src: "/peresean.png", alt: "Peresean, tradisi bela diri masyarakat Sasak" },
+    ],
+};
 
 // Downscaled from tanji.png (8.1 MB, 2731x4096) to match its carousel partner
 // adat-2.jpg (683x1024). The original is kept in public/ untouched.
@@ -90,6 +104,18 @@ const mapsUrl = (village) =>
         ? `https://www.google.com/maps?q=${village.latitude},${village.longitude}`
         : null;
 
+// Closing clause for the Wilayah Desa blurb, e.g. ", dari alam hingga
+// budaya" — built from the categories the village's places actually carry,
+// rather than a fixed phrase every village was getting regardless of what it
+// actually has (a Senaru with no product-type places was still told it had
+// "usaha warga").
+const categorySpan = (places) => {
+    const names = [...new Set((places || []).map((p) => p.category?.name).filter(Boolean))];
+    if (names.length === 0) return "";
+    if (names.length === 1) return `, meliputi ${names[0].toLowerCase()}`;
+    return `, dari ${names[0].toLowerCase()} hingga ${names[names.length - 1].toLowerCase()}`;
+};
+
 const chunk = (arr, size) => {
     const out = [];
     for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
@@ -102,9 +128,11 @@ const LandingHeader = ({ village }) => {
     const [scrolled, setScrolled] = useState(false);
     const reduce = useReducedMotion();
     const { scrollY } = useScroll();
+    const nav = navFor(usePage().props.mapAssets?.hasWebgis);
     useMotionValueEvent(scrollY, "change", (y) => setScrolled(y > 24));
 
     const solid = scrolled || menuOpen;
+    const crest = villageMark(village?.slug);
     const name = village?.name || "Desa";
     const [firstWord, ...restWords] = name.split(" ");
 
@@ -128,7 +156,9 @@ const LandingHeader = ({ village }) => {
                             solid ? "" : "[filter:drop-shadow(0_1px_4px_rgba(0,0,0,0.5))]"
                         }`}
                     >
-                        <img src={BRAND_MARKS.village} alt="" className="h-10 w-auto object-contain" />
+                        {crest && (
+                            <img src={crest} alt="" className="h-10 w-auto object-contain" />
+                        )}
                         <img src={BRAND_MARKS.project} alt="" className="h-10 w-auto object-contain" />
                     </span>
                     <span
@@ -144,7 +174,7 @@ const LandingHeader = ({ village }) => {
                 </Link>
 
                 <nav className="hidden items-center gap-1 md:flex">
-                    {NAV.map((item, i) => (
+                    {nav.map((item, i) => (
                         <a
                             key={item.name}
                             href={item.href}
@@ -191,7 +221,7 @@ const LandingHeader = ({ village }) => {
                         className="overflow-hidden border-t border-black/10 bg-white md:hidden"
                     >
                         <Container className="flex flex-col gap-1 py-4">
-                            {NAV.map((item) => (
+                            {nav.map((item) => (
                                 <a
                                     key={item.name}
                                     href={item.href}
@@ -271,6 +301,8 @@ const Hero = ({ village }) => {
 /* --------------------------- Tentang Desa (About) --------------------------- */
 const AboutSection = ({ village, placeStats }) => {
     const name = village?.name || "Desa";
+    const [mainPhoto, insetPhoto] =
+        ABOUT_PHOTOS[village?.slug] ?? ABOUT_PHOTOS.bayan;
 
     const body = `Berlokasi di ${village?.address || "Kecamatan Bayan, Lombok Utara"}. ${
         placeStats?.total_places_count
@@ -285,16 +317,16 @@ const AboutSection = ({ village, placeStats }) => {
                 <Reveal className="relative lg:col-span-5">
                     <div className="relative aspect-[4/5] w-[82%] overflow-hidden rounded-[1.75rem] border border-black/5 shadow-[2px_2px_24px_rgba(0,0,0,0.2)]">
                         <img
-                            src={ABOUT_IMG_1}
-                            alt="Masjid Kuno Bayan Beleq"
+                            src={mainPhoto.src}
+                            alt={mainPhoto.alt || `Suasana ${name}`}
                             loading="lazy"
                             className="h-full w-full object-cover"
                         />
                     </div>
                     <div className="absolute -bottom-8 -right-2 aspect-square w-[58%] overflow-hidden rounded-[1.5rem] border-4 border-white shadow-[2px_2px_16px_rgba(0,0,0,0.2)] sm:-right-4">
                         <img
-                            src={ABOUT_IMG_2}
-                            alt={`Suasana keseharian di ${name}`}
+                            src={insetPhoto.src}
+                            alt={insetPhoto.alt || `Suasana keseharian di ${name}`}
                             loading="lazy"
                             className="h-full w-full object-cover"
                         />
@@ -308,11 +340,6 @@ const AboutSection = ({ village, placeStats }) => {
                     <p className="mt-6 max-w-[62ch] font-publica text-base leading-relaxed text-neutral-700 md:text-lg">
                         {body}
                     </p>
-                    <div className="mt-8">
-                        <Button href="/articles" variant="ink">
-                            {`Buka Cerita ${name}`}
-                        </Button>
-                    </div>
                 </Reveal>
             </Container>
         </section>
@@ -320,22 +347,10 @@ const AboutSection = ({ village, placeStats }) => {
 };
 
 /* ------------------------------- Wilayah Desa -------------------------------- */
-// QGIS export of the Bayan delineation (public/peta basic bayan ano.svg). It
-// is an A4 *portrait* page render, so it is capped by height and centred with
-// generous padding — matching the Figma, where the map sits as a modest plate
-// with white space around it rather than filling its half of the card.
-const WilayahMap = ({ name }) => (
-    <div className="flex items-center justify-center bg-white p-8 sm:p-10 lg:p-12">
-        <img
-            src="/peta%20basic%20bayan%20ano.svg"
-            alt={`Peta wilayah ${name}`}
-            loading="lazy"
-            className="max-h-[300px] w-auto max-w-full object-contain sm:max-h-[360px]"
-        />
-    </div>
-);
-
-const WilayahSection = ({ village, placeStats }) => {
+// Every village gets the live MapLibre mini map — a static QGIS delineation
+// SVG (only Bayan ever had one) used to be preferred when present, so Bayan
+// and every other village showed a different kind of map. Now they match.
+const WilayahSection = ({ village, placeStats, places }) => {
     const name = village?.name || "Desa";
     const gmaps = mapsUrl(village);
 
@@ -351,7 +366,7 @@ const WilayahSection = ({ village, placeStats }) => {
                     delay={0.05}
                     className="mt-10 grid grid-cols-1 overflow-hidden rounded-[1.75rem] border border-black/5 bg-white shadow-[2px_2px_24px_rgba(0,0,0,0.12)] lg:grid-cols-2"
                 >
-                    <WilayahMap name={name} />
+                    <VillageMiniMap village={village} places={places} />
                     <div className="flex flex-col justify-center p-8 md:p-14">
                         <SwashHeading as="h3" className="text-2xl tracking-tight md:text-4xl">
                             {`${name} dalam Peta`}
@@ -360,7 +375,7 @@ const WilayahSection = ({ village, placeStats }) => {
                             {village?.address ||
                                 "Kecamatan Bayan, Kabupaten Lombok Utara, Nusa Tenggara Barat."}
                             {placeStats?.total_places_count
-                                ? `. Total ${placeStats.total_places_count} titik lokasi tersebar di wilayah ini, dari situs adat hingga usaha warga.`
+                                ? `. Total ${placeStats.total_places_count} titik lokasi tersebar di wilayah ini${categorySpan(places)}.`
                                 : ""}
                         </p>
                         <div className="mt-8 flex flex-wrap items-center gap-4">
@@ -379,6 +394,58 @@ const WilayahSection = ({ village, placeStats }) => {
                             )}
                         </div>
                     </div>
+                </Reveal>
+            </Container>
+        </section>
+    );
+};
+
+/* -------------------------------- Pariwisata --------------------------------- */
+// A 2-up grid rather than a slider: UMKM sits directly below and is already a
+// carousel, and two of them back to back reads as filler. The card and the
+// modal are the same components the full /places catalogue uses, so the two
+// pages stay in sync.
+//
+// Sand + the woven texture, borrowed from the SEE section on /places, both
+// links this band to the page it points at and keeps it off the white/grey
+// alternation it sits between (Wilayah is neutral-50, UMKM is white).
+const PariwisataSection = ({ places, village, onSelectPlace }) => {
+    const name = village?.name || "Desa";
+
+    if (!places?.length) return null;
+
+    return (
+        <section
+            id="pariwisata"
+            className="texture-forest relative scroll-mt-20 overflow-hidden bg-sand py-20 md:py-28"
+        >
+            {/* High on the left — UMKM's blur below sits bottom-left, so this
+                one stays clear of it. */}
+            <GoldBlur className="-left-40 top-0 h-[520px] w-[520px]" />
+            <Container className="relative">
+                <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
+                    <SwashHeading className="text-[42px] leading-[1.02] tracking-tight sm:text-[64px] lg:text-[82px]">
+                        Pariwisata
+                    </SwashHeading>
+                    <Button href="/places" variant="ink" className="shrink-0 self-start md:self-auto">
+                        {`Lihat Semua Wisata ${name}`}
+                    </Button>
+                </div>
+
+                <p className="mt-5 max-w-[62ch] font-publica text-base leading-relaxed text-neutral-700 md:text-lg">
+                    Situs adat, air terjun, dan jalur hutan di kaki Rinjani. Ketuk
+                    salah satu untuk melihat jam buka, tiket, dan fasilitasnya.
+                </p>
+
+                <Reveal stagger className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+                    {places.map((place) => (
+                        <RevealItem key={place.id}>
+                            <PlaceCard
+                                place={place}
+                                onOpen={() => onSelectPlace(place)}
+                            />
+                        </RevealItem>
+                    ))}
                 </Reveal>
             </Container>
         </section>
@@ -566,20 +633,67 @@ const UmkmCarousel = ({ smes, village, onSelectSme }) => {
 
 /* --------------------------- Baju Adat Kami ----------------------------------- */
 // Moved here from the UMKM page — traditional cloth belongs with the village's
-// culture, not its business catalogue. Two slides, and unlike the old version
-// the arrows actually work (they were rendered aria-disabled placeholders).
+// culture, not its business catalogue. Two slides, one per gendered set of
+// dress; each carries its own copy and its own breakdown of the individual
+// cloths, so nothing here is shared between them any more.
 const ADAT_SLIDES = [
-    { image: ADAT_IMG, label: "Londong Abang" },
-    { image: TANJI_IMG, label: "Tanji" },
+    {
+        id: "wanita",
+        tab: "Wanita",
+        image: ADAT_IMG,
+        alt: "Perempuan Bayan mengenakan pakaian adat Jong Bayan",
+        heading: "Baju Adat Wanita",
+        body: "Jong Bayan merupakan pakaian masyarakat adat Bayan yang sudah diseminarkan menjadi pakaian adat khas Lombok Utara. Pada wanita, pakaian ini terdiri dari kain Karang Lipak, Karang Poleng, Sampur, dan juga Jong yang masing-masing memiliki fungsi dan kelengkapan busana adat. Kelengkapan pakaian tersebut tidak hanya mencerminkan identitas masyarakat adat Bayan, tetapi juga berkaitan erat dengan pelaksanaan berbagai ritual dan kegiatan adat.",
+        kain: [
+            {
+                name: "Karang Lipak",
+                text: "Kain yang menjadi penutup dada dan perut yang dikenal dengan sebutan kemben. Motif ini sering dipakai dalam ritual adat penting seperti pernikahan, penyucian, dan upacara keagamaan sebagai kepercayaan lokal. Penggunaan motif ini sebagai penanda identitas sosial dan spiritual seseorang, serta bentuk penghormatan terhadap leluhur dan kekuatan ilahi. Dalam konteks ini, kain bermotif Karang Lipak diyakini memiliki energi simbolik yang menghubungkan pemakainya dengan kekuatan luhur dan menjaga keseimbangan hidup secara spiritual.",
+            },
+            {
+                name: "Karang Poleng",
+                text: "Karang Poleng merupakan kain dengan motif warna-warni yang digunakan oleh perempuan Bayan. Warna kain yang berwarna-warni mempresentasikan bahwa perempuan seperti bunga, serta melambangkan keindahan. Dalam praktik adat, motif ini sering digunakan oleh perempuan yang mengikuti acara ritual adat sebagai bentuk perlindungan kerohanian dan penanda status sosial tertentu. Hal ini sejalan dengan ajaran kepercayaan “Wetu Telu” yang dianut oleh sebagian masyarakat Bayan, yang menekankan keselarasan antara manusia, alam, dan kekuatan ilahi.",
+            },
+            {
+                name: "Sampur",
+                text: "Sehelai kain dengan satu warna polos yang dipakai untuk menutup bagian bahu, lengan, dan bagian tangan kiri. Kain ini digunakan oleh wanita Bayan yang berasal dari golongan bangsawan dan keturunan golongan kiayi pada saat pelaksanaan tradisi Maulid Adat dan Lebaran Adat.",
+            },
+            {
+                name: "Jong",
+                text: "Jong merupakan penutup kepala yang digunakan oleh perempuan Bayan yang terbuat dari kain tenun dan memiliki bentuk segi empat serta dihiasi dengan warna-warni. Jong juga disebut usap ketika berfungsi untuk mengantarkan kapur sirih kepada tetua adat. Dalam konteks adat istiadat, motif Jong sering digunakan pada kain yang dipakai dalam upacara-upacara adat seperti ritual kematian (ngayu-ayu) dan kegiatan keagamaan lainnya.",
+            },
+        ],
+    },
+    {
+        id: "pria",
+        tab: "Pria",
+        image: TANJI_IMG,
+        alt: "Laki-laki Bayan mengenakan pakaian adat lengkap dengan sapuk",
+        heading: "Baju Adat Pria",
+        body: "Pada baju adat laki-laki, pakaian ini terdiri dari Londong Abang, Rejasa, dan Sapuk yang masing-masing memiliki fungsi dan kelengkapan busana adat. Kelengkapan tersebut menjadi bagian dari identitas pakaian adat masyarakat Bayan dan digunakan dalam berbagai kegiatan serta ritual adat.",
+        kain: [
+            {
+                name: "Londong Abang",
+                text: "Kain bermotif garis atau kotak-kotak dengan dominasi warna merah hati yang digunakan sebagai bawahan atau sarung. Londong Abang umumnya dikenakan oleh kaum laki-laki, khususnya dalam acara adat atau upacara tradisional, dengan fungsi utamanya adalah penutup bagian bawah tubuh, menyerupai sarung. Dalam konteks adat, motif ini juga mengandung struktur sosial, yang artinya hanya orang-orang tertentu, seperti pemangku adat atau tetua desa, yang berhak mengenakan motif ini dalam upacara sakral, yang menandakan status dan tanggung jawab mereka dalam menjaga keseimbangan antara dunia nyata dan dunia gaib.",
+            },
+            {
+                name: "Rejasa",
+                text: "Rejasa atau dikenal juga dengan istilah dodot merupakan kain yang digunakan sebagai ikat pinggang atau penutup lengan dalam berpakaian adat laki-laki di Desa Bayan. Dalam konteks budaya Bayan, kain bermotif Rejasa ini biasanya digunakan dalam upacara-upacara adat penting, seperti pernikahan, maulid Nabi, lebaran adat, dan menyambut tamu asing karena dipercaya memiliki daya mistis yang mampu menjaga keharmonisan hubungan antara manusia dengan roh leluhur dan alam gaib.",
+            },
+            {
+                name: "Sapuk",
+                text: "Kain pengikat kepala yang digunakan laki-laki pada ritual adat di Bayan. Terdapat 3 warna yang memiliki makna berbeda pada tiap warnanya. Warna hitam dikenakan oleh tokoh adat atau disebut tuak lokak. Warna merah dipakai seorang lang-lang atau pengawal atau pasukan kerajaan merah. Warna putih dikenakan seorang kyai atau tokoh agama.",
+            },
+        ],
+    },
 ];
 
 const BajuAdat = () => {
     const [index, setIndex] = useState(0);
+    // The detail panel deliberately stays open when the tab changes — its
+    // contents just swap to the other set of cloths.
+    const [open, setOpen] = useState(false);
     const reduce = useReducedMotion();
     const slide = ADAT_SLIDES[index];
-
-    const go = (dir) =>
-        setIndex((i) => (i + dir + ADAT_SLIDES.length) % ADAT_SLIDES.length);
 
     return (
         <section className="relative mx-4 my-4 overflow-hidden rounded-[3.75rem] bg-[#0d0d0d] py-20 md:mx-8 md:py-28">
@@ -599,11 +713,11 @@ const BajuAdat = () => {
                     <span className="font-okemo font-normal">K</span>ami
                 </p>
 
-                <div className="mt-16 grid grid-cols-1 items-center gap-14 lg:grid-cols-2 lg:gap-20">
+                <div className="mt-16 grid grid-cols-1 items-center gap-20 lg:grid-cols-2">
                     <div className="relative mx-auto aspect-[4/5] w-full max-w-[380px]">
                         <AnimatePresence mode="wait" initial={false}>
                             <motion.div
-                                key={slide.label}
+                                key={slide.id}
                                 className="absolute inset-0 overflow-hidden rounded-[1.6rem] shadow-[4px_4px_12px_rgba(0,0,0,0.4)]"
                                 initial={reduce ? false : { opacity: 0, scale: 1.03 }}
                                 animate={{ opacity: 1, scale: 1 }}
@@ -612,49 +726,116 @@ const BajuAdat = () => {
                             >
                                 <img
                                     src={slide.image}
-                                    alt={slide.label}
+                                    alt={slide.alt}
                                     loading="lazy"
                                     className="h-full w-full object-cover"
                                 />
-                                {/* The shared copy no longer names a single cloth,
-                                    so each slide identifies itself. */}
-                                <span className="absolute bottom-4 left-4 rounded-full bg-black/55 px-3.5 py-1.5 font-sans text-xs text-white backdrop-blur-sm">
-                                    {slide.label}
-                                </span>
                             </motion.div>
                         </AnimatePresence>
 
-                        <div className="absolute -bottom-6 left-1/2 z-10 flex -translate-x-1/2 items-center gap-4">
-                            <button
-                                type="button"
-                                aria-label="Kain sebelumnya"
-                                onClick={() => go(-1)}
-                                className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
-                            >
-                                <CaretLeft size={18} weight="bold" />
-                            </button>
-                            <button
-                                type="button"
-                                aria-label="Kain berikutnya"
-                                onClick={() => go(1)}
-                                className="flex h-11 w-11 items-center justify-center rounded-full bg-white/10 text-white backdrop-blur-sm transition-colors hover:bg-white/25"
-                            >
-                                <CaretRight size={18} weight="bold" />
-                            </button>
+                        {/* Labelled tabs rather than arrows: on a black section the
+                            old glass arrows read as decoration, and the labels also
+                            replace the caption badge that used to sit on the photo. */}
+                        <div className="absolute -bottom-7 left-1/2 z-10 inline-flex -translate-x-1/2 rounded-full bg-white p-1 shadow-[0_2px_14px_rgba(0,0,0,0.10)]">
+                            {ADAT_SLIDES.map((s, i) => (
+                                <button
+                                    key={s.id}
+                                    type="button"
+                                    aria-pressed={i === index}
+                                    onClick={() => setIndex(i)}
+                                    className={`rounded-full px-7 py-3 font-publica text-sm transition-colors ${
+                                        i === index
+                                            ? "bg-black text-white"
+                                            : "text-black/60 hover:text-black"
+                                    }`}
+                                >
+                                    {s.tab}
+                                </button>
+                            ))}
                         </div>
                     </div>
 
-                    <div>
-                        <SwashHeading as="h3" className="text-[32px] text-white sm:text-[42px]">
-                            Jelajahi Bayan
-                        </SwashHeading>
-                        <p className="mt-6 font-publica text-base leading-relaxed text-white/90 md:text-lg">
-                            Kain tenun Bayan dikerjakan dengan alat tenun bukan mesin,
-                            bermotif garis dan kotak yang diwariskan turun-temurun.
-                            Kain-kain ini dikenakan pada acara adat dan upacara
-                            tradisional, dan sebagian di antaranya masih ditenun oleh
-                            pengrajin desa hingga hari ini.
-                        </p>
+                    <div className="lg:min-h-[300px]">
+                        <AnimatePresence mode="wait" initial={false}>
+                            <motion.div
+                                key={slide.id}
+                                initial={reduce ? false : { opacity: 0, y: 8 }}
+                                animate={{ opacity: 1, y: 0 }}
+                                exit={reduce ? {} : { opacity: 0 }}
+                                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                            >
+                                <SwashHeading as="h3" className="text-[32px] text-white sm:text-[42px]">
+                                    {slide.heading}
+                                </SwashHeading>
+                                <p className="mt-6 font-publica text-base leading-relaxed text-white/90 md:text-lg">
+                                    {slide.body}
+                                </p>
+                            </motion.div>
+                        </AnimatePresence>
+
+                        <button
+                            type="button"
+                            onClick={() => setOpen((v) => !v)}
+                            aria-expanded={open}
+                            aria-controls="baju-adat-detail"
+                            className="mt-8 inline-flex items-center gap-2 rounded-full border border-white/25 px-6 py-3 font-publica text-sm text-white transition-colors hover:bg-white hover:text-black"
+                        >
+                            {open ? "Tutup" : "Selengkapnya"}
+                            <CaretDown
+                                size={16}
+                                weight="bold"
+                                className={`transition-transform duration-300 ${open ? "rotate-180" : ""}`}
+                            />
+                        </button>
+                    </div>
+                </div>
+
+                {/* 0fr → 1fr rather than an animated height: the panel's contents
+                    swap between the two sets of cloths while it is open, and a
+                    measured pixel height would clip the taller one. */}
+                <div
+                    id="baju-adat-detail"
+                    className={`grid ${open ? "grid-rows-[1fr]" : "grid-rows-[0fr]"} ${
+                        reduce
+                            ? ""
+                            : "transition-[grid-template-rows] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+                    }`}
+                >
+                    <div className="overflow-hidden">
+                        <div
+                            className={`mt-16 border-t border-white/10 pt-12 transition-opacity duration-300 ${
+                                open ? "opacity-100" : "opacity-0"
+                            }`}
+                        >
+                            <SwashHeading as="h3" className="text-[28px] text-white sm:text-[36px]">
+                                Jenis Kain dan Kegunaan
+                            </SwashHeading>
+                            <p className="mt-3 font-publica text-sm uppercase tracking-[0.2em] text-white/50">
+                                {slide.heading}
+                            </p>
+
+                            <AnimatePresence mode="wait" initial={false}>
+                                <motion.div
+                                    key={slide.id}
+                                    className="mt-10 grid grid-cols-1 gap-x-12 gap-y-10 sm:grid-cols-2"
+                                    initial={reduce ? false : { opacity: 0, y: 8 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={reduce ? {} : { opacity: 0 }}
+                                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                                >
+                                    {slide.kain.map((k) => (
+                                        <div key={k.name}>
+                                            <SwashHeading as="h4" className="text-xl text-white">
+                                                {k.name}
+                                            </SwashHeading>
+                                            <p className="mt-3 font-publica text-[15px] leading-relaxed text-white/75">
+                                                {k.text}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </motion.div>
+                            </AnimatePresence>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -770,12 +951,14 @@ const GallerySection = ({ village, onOpen }) => {
 const Home = ({
     village,
     featuredPlaces = [],
+    featuredTourism = [],
     featuredSmes = [],
     socialLinks = [],
     placeStats = {},
 }) => {
     const [lightboxIndex, setLightboxIndex] = useState(null);
     const [selectedSme, setSelectedSme] = useState(null);
+    const [selectedPlace, setSelectedPlace] = useState(null);
 
     const navigate = (dir) =>
         setLightboxIndex((i) => {
@@ -808,7 +991,16 @@ const Home = ({
             <main id="main">
                 <Hero village={village} />
                 <AboutSection village={village} placeStats={placeStats} />
-                <WilayahSection village={village} placeStats={placeStats} />
+                <WilayahSection
+                    village={village}
+                    placeStats={placeStats}
+                    places={featuredPlaces}
+                />
+                <PariwisataSection
+                    places={featuredTourism}
+                    village={village}
+                    onSelectPlace={setSelectedPlace}
+                />
                 <UmkmCarousel
                     smes={featuredSmes}
                     village={village}
@@ -838,6 +1030,16 @@ const Home = ({
                     <SmeModal
                         sme={selectedSme}
                         onClose={() => setSelectedSme(null)}
+                    />
+                )}
+            </AnimatePresence>
+
+            {/* Tourism place detail modal */}
+            <AnimatePresence>
+                {selectedPlace && (
+                    <PlaceModal
+                        place={selectedPlace}
+                        onClose={() => setSelectedPlace(null)}
                     />
                 )}
             </AnimatePresence>

@@ -27,6 +27,7 @@ import Footer from "@/Components/Landing/Footer";
 import SwashHeading from "@/Components/Landing/SwashHeading";
 import GoldBlur from "@/Components/Landing/GoldBlur";
 import PlaceModal from "@/Components/Landing/PlaceModal";
+import PlaceCard from "@/Components/Landing/PlaceCard";
 import Container from "@/Components/ui/Container";
 import Reveal, { RevealItem } from "@/Components/ui/Reveal";
 import { springHero } from "@/Components/ui/motion";
@@ -90,77 +91,6 @@ const KatalogPanel = ({ village }) => (
             </SwashHeading>
         </Container>
     </div>
-);
-
-/* --------------------------------- SEE card ---------------------------------- */
-const PlaceCard = ({ place, onOpen }) => (
-    <button
-        type="button"
-        onClick={onOpen}
-        className="group relative block w-full overflow-hidden rounded-[1.25rem] bg-neutral-800 text-left shadow-[2px_2px_12px_rgba(0,0,0,0.18)] transition-shadow hover:shadow-[3px_6px_22px_rgba(0,0,0,0.28)]"
-    >
-        <div className="relative aspect-[3/2] w-full overflow-hidden">
-            {place.image_url ? (
-                <img
-                    src={place.image_url}
-                    alt={place.name}
-                    loading="lazy"
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                />
-            ) : (
-                <div className="h-full w-full bg-neutral-300" />
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/35 to-black/10" />
-
-            {place.category?.name && (
-                <span className="absolute right-4 top-4 rounded-xl bg-black/80 px-3.5 py-1.5 font-sans text-xs font-medium text-white backdrop-blur-sm">
-                    {place.category.name}
-                </span>
-            )}
-
-            {/* Name + contact on the left, address + hours on the right */}
-            <div className="absolute inset-x-0 bottom-0 p-5">
-                <div className="flex items-end justify-between gap-4">
-                    <div className="min-w-0">
-                        <SwashHeading
-                            as="h3"
-                            className="text-[24px] leading-tight text-white sm:text-[30px]"
-                        >
-                            {place.name}
-                        </SwashHeading>
-                        {(place.phone_number || place.contact_name) && (
-                            <p className="mt-0.5 font-sans text-xs text-white/80 sm:text-sm">
-                                {[place.phone_number, place.contact_name]
-                                    .filter(Boolean)
-                                    .join("  |  ")}
-                            </p>
-                        )}
-                    </div>
-
-                    {(place.address || place.opening_hours) && (
-                        <div className="shrink-0 text-right font-sans text-white">
-                            {place.address && (
-                                <p className="text-[11px] leading-snug sm:text-sm">
-                                    {place.address}
-                                </p>
-                            )}
-                            {place.opening_hours && (
-                                <p className="text-[11px] font-bold leading-snug sm:text-sm">
-                                    {place.opening_hours}
-                                </p>
-                            )}
-                        </div>
-                    )}
-                </div>
-
-                {place.description && (
-                    <p className="mt-3 line-clamp-4 font-publica text-[12px] leading-relaxed text-white/85 sm:text-[13px]">
-                        {place.description}
-                    </p>
-                )}
-            </div>
-        </div>
-    </button>
 );
 
 /* ------------------------------ DO & LEARN row -------------------------------- */

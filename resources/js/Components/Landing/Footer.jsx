@@ -9,8 +9,9 @@ import {
     LinkedinLogo,
     EnvelopeSimple,
 } from "@phosphor-icons/react";
+import { usePage } from "@inertiajs/react";
 import Container from "@/Components/ui/Container";
-import { NAV } from "./constants";
+import { navFor } from "./constants";
 
 // Optimised copy of "logo teks lembaran bayan.svg": the original wraps a
 // 3904x3905 PNG and weighs 13.5 MB, which the footer would pull on every page.
@@ -35,6 +36,7 @@ const ColumnHeading = ({ children }) => (
 // not need touching when real links arrive.
 const Footer = ({ village }) => {
     const name = village?.name || "Desa";
+    const nav = navFor(usePage().props.mapAssets?.hasWebgis);
 
     return (
         <footer id="footer" className="text-[#fff9f4]" style={{ backgroundColor: "#363231" }}>
@@ -56,7 +58,7 @@ const Footer = ({ village }) => {
                     <nav className="md:col-span-3 md:col-start-7">
                         <ColumnHeading>Jelajahi</ColumnHeading>
                         <ul className="mt-5 space-y-3">
-                            {NAV.map((item) => (
+                            {nav.map((item) => (
                                 <li key={item.name}>
                                     <a
                                         href={item.href}

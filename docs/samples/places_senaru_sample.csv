@@ -1,0 +1,4 @@
+Nama Tempat,Kategori,Deskripsi,Alamat,Koordinat GPS,Kontak Pengelola,Jam Buka,Harga Tiket,Fasilitas,Foto Utama (URL),Foto Galeri (URL)
+Air Terjun Sendang Gile,Wisata Alam,Air terjun setinggi 31 meter di kaki Gunung Rinjani dengan aliran jernih.,"Desa Senaru, Kecamatan Bayan","-8.3086, 116.4072",081234567890,08.00 - 17.00,Rp 10.000,Toilet; Area Parkir; Warung,https://picsum.photos/id/1018/800/600,https://picsum.photos/id/1019/800/600; https://picsum.photos/id/1020/800/600
+Air Terjun Tiu Kelep,Wisata Alam,Air terjun dengan kolam alami dan legenda awet muda di dalam kawasan Rinjani.,"Desa Senaru, Kecamatan Bayan","-8.3021, 116.4150",081298765432,07.00 - 18.00,Rp 15.000,Toilet; Pemandu; Jembatan,https://picsum.photos/id/1021/800/600,
+Contoh Baris Gagal,Kategori Tidak Ada,Baris ini sengaja memakai kategori yang tidak terdaftar agar masuk ke daftar baris gagal.,"Desa Senaru","-8.3000, 116.4100",0800000000,,,,,

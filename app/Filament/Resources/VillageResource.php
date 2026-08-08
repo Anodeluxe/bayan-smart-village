@@ -50,6 +50,51 @@ class VillageResource extends Resource
         return ($user->isSuperAdmin() || $user->isVillageAdmin());
     }
 
+    /**
+     * Keluarkan sub-key daya_tarik dari blob settings ke field sintetis
+     * agar Repeater & KeyValue(settings) tidak saling menimpa.
+     */
+    public static function extractDayaTarik(array $data): array
+    {
+        $settings = is_array($data["settings"] ?? null) ? $data["settings"] : [];
+        $data["daya_tarik"] = array_values($settings["daya_tarik"] ?? []);
+        unset($settings["daya_tarik"]);
+        $data["settings"] = $settings;
+
+        return $data;
+    }
+
+    /**
+     * Lipat field sintetis daya_tarik kembali ke settings.daya_tarik tanpa
+     * menyentuh sub-key settings lain (additive, aman multi-tenant).
+     */
+    public static function foldDayaTarik(array $data): array
+    {
+        $settings = is_array($data["settings"] ?? null) ? $data["settings"] : [];
+
+        $items = collect($data["daya_tarik"] ?? [])
+            ->map(fn ($i) => [
+                "judul" => trim((string) ($i["judul"] ?? "")),
+                "ikon" => trim((string) ($i["ikon"] ?? "")),
+                "deskripsi" => trim((string) ($i["deskripsi"] ?? "")),
+            ])
+            ->filter(fn ($i) => $i["judul"] !== "")
+            ->values()
+            ->all();
+
+        unset($data["daya_tarik"]);
+
+        if (! empty($items)) {
+            $settings["daya_tarik"] = $items;
+        } else {
+            unset($settings["daya_tarik"]);
+        }
+
+        $data["settings"] = $settings;
+
+        return $data;
+    }
+
     public static function form(Form $form): Form
     {
         return $form
@@ -117,6 +162,35 @@ class VillageResource extends Resource
                             ->step(0.00000001),
                     ])->columns(2),
 
+                Forms\Components\Section::make('Daya Tarik')
+                    ->description('Sorotan utama desa (USP) yang tampil sebagai kartu di homepage. Kosongkan bila belum ada — section homepage tidak akan muncul.')
+                    ->schema([
+                        Forms\Components\Repeater::make('daya_tarik')
+                            ->label('Daftar Daya Tarik')
+                            ->schema([
+                                Forms\Components\TextInput::make('judul')
+                                    ->label('Judul')
+                                    ->required()
+                                    ->maxLength(255),
+                                Forms\Components\TextInput::make('ikon')
+                                    ->label('Ikon')
+                                    ->hint('1 emoji, mis. 🏔️')
+                                    ->maxLength(8),
+                                Forms\Components\Textarea::make('deskripsi')
+                                    ->label('Deskripsi')
+                                    ->rows(2)
+                                    ->maxLength(500)
+                                    ->columnSpanFull(),
+                            ])
+                            ->columns(2)
+                            ->maxItems(6)
+                            ->reorderable()
+                            ->collapsible()
+                            ->defaultItems(0)
+                            ->itemLabel(fn (array $state): ?string => $state['judul'] ?? null)
+                            ->addActionLabel('Tambah Daya Tarik'),
+                    ]),
+
                 Forms\Components\Section::make('Pengaturan')
                     ->schema([
                         Forms\Components\DateTimePicker::make('established_at')
@@ -126,6 +200,7 @@ class VillageResource extends Resource
                             ->default(true),
                         Forms\Components\KeyValue::make('settings')
                             ->label('Pengaturan Lainnya')
+                            ->helperText('Pengaturan bebas per-desa. Daya Tarik dikelola di section terpisah di atas.')
                             ->keyLabel('Kunci')
                             ->valueLabel('Nilai'),
                     ])->columns(2),

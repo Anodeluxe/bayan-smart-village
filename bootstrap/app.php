@@ -3,7 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
-use Inertia\Middleware as InertiaMiddleware;
+use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\ResolveVillageSubdomain;
 use App\Http\Middleware\CorsMiddleware;
 use App\Http\Middleware\ApiRateLimit;
@@ -29,8 +29,8 @@ return Application::configure(basePath: dirname(__DIR__))
             'admin.404' => HandleAdminNotFound::class,
         ]);
 
-        // Add Inertia middleware to web group
-        $middleware->appendToGroup('web', InertiaMiddleware::class);
+        // Add Inertia middleware to web group (subclassed to share mapAssets)
+        $middleware->appendToGroup('web', HandleInertiaRequests::class);
 
         // Add CORS middleware to API group
         $middleware->appendToGroup('api', CorsMiddleware::class);

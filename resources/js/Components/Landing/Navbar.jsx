@@ -8,26 +8,25 @@
 // pinned to the top edge). Used by the Peta page, where the map needs every
 // pixel of viewport it can get.
 import { useState } from "react";
-import { Link } from "@inertiajs/react";
+import { Link, usePage } from "@inertiajs/react";
 import { motion, AnimatePresence } from "framer-motion";
 import { List, X } from "@phosphor-icons/react";
 import Container from "@/Components/ui/Container";
-import { NAV, BRAND_MARKS } from "./constants";
+import { navFor, BRAND_MARKS, villageMark } from "./constants";
 
 const edgeGlow = (side) => ({
     background: `radial-gradient(ellipse 260px 140% at ${side}, rgba(199,152,5,0.35), rgba(199,152,5,0) 70%)`,
 });
 
-const BrandMarks = ({ compact = false }) => {
+const BrandMarks = ({ slug, compact = false }) => {
     const size = compact ? "h-7" : "h-8";
+    const crest = villageMark(slug);
 
     return (
         <span className="flex shrink-0 items-center gap-2">
-            <img
-                src={BRAND_MARKS.village}
-                alt=""
-                className={`${size} w-auto object-contain`}
-            />
+            {crest && (
+                <img src={crest} alt="" className={`${size} w-auto object-contain`} />
+            )}
             <img
                 src={BRAND_MARKS.project}
                 alt=""
@@ -42,6 +41,7 @@ export const NAVBAR_COMPACT_H = 56;
 
 const Navbar = ({ village, active = "Beranda", compact = false }) => {
     const [menuOpen, setMenuOpen] = useState(false);
+    const nav = navFor(usePage().props.mapAssets?.hasWebgis);
     const name = village?.name || "Desa";
     const [firstWord, ...restWords] = name.split(" ");
 
@@ -70,7 +70,7 @@ const Navbar = ({ village, active = "Beranda", compact = false }) => {
                     style={compact ? { height: `${NAVBAR_COMPACT_H}px` } : undefined}
                 >
                     <Link href="/" className="flex items-center gap-2.5">
-                        <BrandMarks compact={compact} />
+                        <BrandMarks slug={village?.slug} compact={compact} />
                         <span
                             className={`font-sans tracking-tight text-black ${compact ? "text-base" : "text-lg"}`}
                         >
@@ -82,7 +82,7 @@ const Navbar = ({ village, active = "Beranda", compact = false }) => {
                     </Link>
 
                     <nav className="hidden items-center gap-1 md:flex">
-                        {NAV.map((item) => (
+                        {nav.map((item) => (
                             <a
                                 key={item.name}
                                 href={item.href}
@@ -124,7 +124,7 @@ const Navbar = ({ village, active = "Beranda", compact = false }) => {
                         }
                     >
                         <div className="flex flex-col gap-1 p-3">
-                            {NAV.map((item) => (
+                            {nav.map((item) => (
                                 <a
                                     key={item.name}
                                     href={item.href}

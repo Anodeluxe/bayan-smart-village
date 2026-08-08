@@ -209,6 +209,9 @@ const POPUP_STYLES = `
 
 // ── Page ───────────────────────────────────────────────────────────────────
 const Peta = ({ village }) => {
+    // Survey data is per-village (public/webgis/{slug}/); the marker and popup
+    // icons are generic UI and stay shared at /webgis/icons/.
+    const base = `/webgis/${village?.slug ?? ""}`;
     const mapDivRef = useRef(null);
     const mapRef = useRef(null);
     const analysisMarkerRef = useRef(null);
@@ -347,17 +350,17 @@ const Peta = ({ village }) => {
             map.addImage("wisata-icon", wisataImg.data);
 
             // Village boundary
-            const delineaziRes = await fetch("/webgis/icons/shp desa bayan.geojson");
+            const delineaziRes = await fetch(`${base}/delineasi.geojson`);
             const delineasi = await delineaziRes.json();
             map.addSource("delineasi", { type: "geojson", data: delineasi });
             map.addLayer({ id: "delineasi-fill", type: "fill", source: "delineasi", paint: { "fill-color": "#c1cf9f", "fill-opacity": 0.25 } });
             map.addLayer({ id: "delineasi-outline", type: "line", source: "delineasi", paint: { "line-color": "#477d32", "line-width": 2.5 } });
 
             // Data layers
-            dataRef.current.wisata = await loadLayer("/webgis/geojson/wisata.geojson", "wisata", "wisata-layer", "wisata-icon");
-            dataRef.current.homestay = await loadLayer("/webgis/geojson/homestay.geojson", "homestay", "homestay-layer", "homestay-icon");
-            dataRef.current.umkm = await loadLayer("/webgis/geojson/umkm.geojson", "umkm", "umkm-layer", "umkm-icon");
-            dataRef.current.kawasan = await loadLayer("/webgis/geojson/kawasan-adat.geojson", "kawasan", "kawasan-layer", "adat-icon");
+            dataRef.current.wisata = await loadLayer(`${base}/wisata.geojson`, "wisata", "wisata-layer", "wisata-icon");
+            dataRef.current.homestay = await loadLayer(`${base}/homestay.geojson`, "homestay", "homestay-layer", "homestay-icon");
+            dataRef.current.umkm = await loadLayer(`${base}/umkm.geojson`, "umkm", "umkm-layer", "umkm-icon");
+            dataRef.current.kawasan = await loadLayer(`${base}/kawasan-adat.geojson`, "kawasan", "kawasan-layer", "adat-icon");
 
             // Popups
             wirePopup("wisata-layer", "/webgis/icons/cardwisata.png", (p) => `

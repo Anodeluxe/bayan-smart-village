@@ -10,6 +10,7 @@ use App\Models\Offer;
 use App\Models\Place;
 use App\Models\Sme;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\File;
 use Inertia\Inertia;
 
 class VillagePageController extends Controller
@@ -69,6 +70,35 @@ class VillagePageController extends Controller
                 ];
             });
 
+        // Tourism places for the home-page Pariwisata section. Kept separate
+        // from $featuredPlaces above on purpose: that one drives $placeStats
+        // (rendered as "Total N titik lokasi" copy in the Wilayah section), so
+        // narrowing it to service categories would silently change that number.
+        // The mapped shape matches places() below, because the same PlaceCard
+        // and PlaceModal render it.
+        $featuredTourism = Place::where('village_id', $village->id)
+            ->whereHas('category', fn ($query) => $query->where('type', 'service'))
+            ->with('category')
+            ->latest()
+            ->take(4)
+            ->get()
+            ->map(fn (Place $place) => [
+                'id' => $place->id,
+                'name' => $place->name,
+                'slug' => $place->slug,
+                'description' => $place->description,
+                'address' => $place->address,
+                'latitude' => $place->latitude,
+                'longitude' => $place->longitude,
+                'phone_number' => $place->phone_number,
+                'contact_name' => $place->contact_name,
+                'opening_hours' => $place->opening_hours,
+                'ticket_price' => $place->ticket_price,
+                'facilities' => $place->facilities ?? [],
+                'image_url' => $place->image_url,
+                'category' => $place->category ? ['name' => $place->category->name] : null,
+            ]);
+
         $featuredImages = Image::where('village_id', $village->id)
             ->where('is_featured', true)
             ->with(['place', 'community', 'sme'])
@@ -112,7 +142,7 @@ class VillagePageController extends Controller
                     'location_label' => $sme->location_label,
                     'place' => $sme->place ? ['name' => $sme->place->name] : null,
                     'community' => $sme->community ? ['name' => $sme->community->name] : null,
-                    'offers' => $sme->offers->map(fn($o) => [
+                    'offers' => $sme->offers->map(fn ($o) => [
                         'id' => $o->id,
                         'name' => $o->name,
                         'slug' => $o->slug,
@@ -143,6 +173,7 @@ class VillagePageController extends Controller
                 'settings' => $village->settings,
             ],
             'featuredPlaces' => $featuredPlaces,
+            'featuredTourism' => $featuredTourism,
             'featuredSmes' => $featuredSmes,
             'featuredImages' => $featuredImages,
             'socialLinks' => $socialLinks,
@@ -449,6 +480,105 @@ class VillagePageController extends Controller
         ]);
     }
 
+    public function activities(Request $request)
+    {
+        $village = $request->attributes->get('village');
+
+        $query = Activity::where('village_id', $village->id)
+            ->where('is_active', true)
+            ->with(['category', 'place', 'sme']);
+
+        if ($request->filled('search')) {
+            $search = $request->get('search');
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('short_description', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($request->filled('type')) {
+            $query->where('type', $request->get('type'));
+        }
+
+        if ($request->filled('category')) {
+            $query->where('category_id', $request->get('category'));
+        }
+
+        $activities = $query->orderBy('sort_order')
+            ->latest()
+            ->paginate(12)
+            ->withQueryString();
+
+        // Categories actually used by this village's activities
+        $categoryIds = Activity::where('village_id', $village->id)
+            ->where('is_active', true)
+            ->whereNotNull('category_id')
+            ->distinct()
+            ->pluck('category_id');
+
+        $categories = Category::whereIn('id', $categoryIds)
+            ->orderBy('name')
+            ->get();
+
+        // Type counts across the village (for filter chips)
+        $baseCount = Activity::where('village_id', $village->id)->where('is_active', true);
+
+        return Inertia::render('Village/Activities/Index', [
+            'village' => $village,
+            'activities' => $activities,
+            'categories' => $categories,
+            'filters' => [
+                'search' => $request->get('search', ''),
+                'type' => $request->get('type', ''),
+                'category' => $request->get('category', ''),
+            ],
+            'activityTypes' => [
+                'do' => [
+                    'label' => 'DO',
+                    'description' => 'Aktivitas yang bisa Anda lakukan',
+                    'icon' => '🥾',
+                    'count' => (clone $baseCount)->where('type', 'do')->count(),
+                ],
+                'learn' => [
+                    'label' => 'LEARN',
+                    'description' => 'Kegiatan & workshop untuk belajar',
+                    'icon' => '🎓',
+                    'count' => (clone $baseCount)->where('type', 'learn')->count(),
+                ],
+            ],
+        ]);
+    }
+
+    public function activityShow(Request $request)
+    {
+        $slug = last(explode('/', $request->getRequestUri()));
+
+        $village = $request->attributes->get('village');
+
+        $activity = Activity::where('village_id', $village->id)
+            ->where('slug', $slug)
+            ->where('is_active', true)
+            ->with(['category', 'place', 'sme.community'])
+            ->firstOrFail();
+
+        // Related activities: same village & type, excluding the current one
+        $relatedActivities = Activity::where('village_id', $village->id)
+            ->where('is_active', true)
+            ->where('type', $activity->type)
+            ->where('id', '!=', $activity->id)
+            ->with(['place', 'sme'])
+            ->orderBy('sort_order')
+            ->take(3)
+            ->get();
+
+        return Inertia::render('Village/Activities/Show', [
+            'village' => $village,
+            'activity' => $activity,
+            'relatedActivities' => $relatedActivities,
+        ]);
+    }
+
     public function gallery(Request $request)
     {
         $village = $request->attributes->get('village');
@@ -599,6 +729,14 @@ class VillagePageController extends Controller
         $village = $request->attributes->get('village');
 
         abort_if(! $village, 404);
+
+        // Guarded server-side, not just hidden from the menu: without this,
+        // typing /peta on a village with no survey would still open the map —
+        // and before the per-village split, that meant another village's data.
+        abort_unless(
+            File::isDirectory(public_path("webgis/{$village->slug}")),
+            404
+        );
 
         return Inertia::render('Village/Peta', [
             'village' => $village,

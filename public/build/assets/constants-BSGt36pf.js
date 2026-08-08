@@ -1,0 +1,1 @@
+const s={project:"/logo-lembaran-mark.png"},r={bayan:"/LogoBayan.png",senaru:"/logo-Desa-Wisata-Senaru.png"},o=a=>r[a]??null,e=[{name:"Beranda",href:"/"},{name:"Peta",href:"/peta"},{name:"Pariwisata",href:"/places"},{name:"UMKM",href:"/smes"},{name:"Galeri",href:"/gallery"}],t=a=>a?e:e.filter(n=>n.name!=="Peta");export{s as B,t as n,o as v};

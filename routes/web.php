@@ -97,17 +97,8 @@ if (app()->environment('local')) {
             }
             // Set village in request attributes like the middleware does
             request()->attributes->set('village', $village);
-            return app(\App\Http\Controllers\VillagePageController::class)->home(request());
+            return app(\App\Http\Controllers\VillagePageController::class)->home();
         })->name('dev.home');
-
-        Route::get('/peta', function () {
-            $village = \App\Models\Village::first();
-            if (!$village) {
-                return response('No villages found. Please run database seeders.', 404);
-            }
-            request()->attributes->set('village', $village);
-            return app(\App\Http\Controllers\VillagePageController::class)->peta(request());
-        })->name('dev.peta');
     });
 }
 
@@ -136,6 +127,12 @@ Route::domain('{village}.' . $baseDomain)
             Route::get('/{slug}', [VillagePageController::class, 'placeShow'])->name('show');
         });
 
+        // Activities (DO & LEARN)
+        Route::prefix('activities')->name('village.activities.')->group(function () {
+            Route::get('/', [VillagePageController::class, 'activities'])->name('index');
+            Route::get('/{slug}', [VillagePageController::class, 'activityShow'])->name('show');
+        });
+
         // SMEs (Businesses)
         Route::prefix('smes')->name('village.smes.')->group(function () {
             Route::get('/', [VillagePageController::class, 'smes'])->name('index');
@@ -144,9 +141,6 @@ Route::domain('{village}.' . $baseDomain)
 
         // Gallery
         Route::get('/gallery', [VillagePageController::class, 'gallery'])->name('village.gallery');
-
-        // Interactive map
-        Route::get('/peta', [VillagePageController::class, 'peta'])->name('village.peta');
 
         // Short link redirect for village subdomains
         Route::get('/l/{slug}', [ExternalLinkController::class, 'redirect'])
@@ -469,6 +463,12 @@ try {
                 Route::prefix('places')->name("custom.{$village->slug}.places.")->group(function () {
                     Route::get('/', [VillagePageController::class, 'places'])->name('index');
                     Route::get('/{slug}', [VillagePageController::class, 'placeShow'])->name('show');
+                });
+
+                // Activities (DO & LEARN)
+                Route::prefix('activities')->name("custom.{$village->slug}.activities.")->group(function () {
+                    Route::get('/', [VillagePageController::class, 'activities'])->name('index');
+                    Route::get('/{slug}', [VillagePageController::class, 'activityShow'])->name('show');
                 });
 
                 // SMEs (Businesses)

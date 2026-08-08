@@ -108,8 +108,13 @@ const Katalog = ({ smes, paginationData, onSelectSme }) => {
                                 />
                                 <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-white" />
                             </div>
-                            <div className="p-5">
-                                <SwashHeading as="h3" className="text-2xl">
+                            {/* Fixed height with clamped text, so a two-line
+                                name cannot make one card taller than its
+                                neighbours and knock the photo row out of
+                                alignment. 40px padding + 2 title lines (64) +
+                                8 gap + 3 body lines (63) ≈ 175. */}
+                            <div className="h-[180px] p-5">
+                                <SwashHeading as="h3" className="line-clamp-2 text-2xl">
                                     {sme.name}
                                 </SwashHeading>
                                 {sme.description && (

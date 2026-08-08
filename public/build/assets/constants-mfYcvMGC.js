@@ -1,1 +1,0 @@
-const a={village:"/LogoBayan.png",project:"/logo-lembaran-mark.png"},e=[{name:"Beranda",href:"/"},{name:"Peta",href:"/peta"},{name:"Pariwisata",href:"/places"},{name:"UMKM",href:"/smes"},{name:"Galeri",href:"/gallery"}];export{a as B,e as N};

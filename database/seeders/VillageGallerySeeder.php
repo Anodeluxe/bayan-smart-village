@@ -20,16 +20,20 @@ use Illuminate\Support\Facades\Storage;
  * `php artisan storage:link` once if images 404.
  *
  * Source images are the same six already shipped with the landing page collage.
+ *
+ * Uses updateOrCreate rather than a wipe-and-reseed, so re-running this never
+ * destroys a caption edited by hand through Filament (or a photo added there)
+ * — it only touches the six rows keyed by (village_id, image_url).
  */
 class VillageGallerySeeder extends Seeder
 {
     private const PHOTOS = [
-        ['file' => 'gallery-1.jpg', 'caption' => 'Suasana desa'],
-        ['file' => 'gallery-2.jpg', 'caption' => 'Pesisir Lombok Utara'],
-        ['file' => 'gallery-3.jpg', 'caption' => 'Lanskap perbukitan'],
-        ['file' => 'gallery-4.jpg', 'caption' => 'Jalur menuju desa'],
-        ['file' => 'gallery-5.jpg', 'caption' => 'Kegiatan warga'],
-        ['file' => 'gallery-6.jpg', 'caption' => 'Pemandangan dari ketinggian'],
+        ['file' => 'gallery-1.jpg', 'caption' => 'Suasana Peresean'],
+        ['file' => 'gallery-2.jpg', 'caption' => 'Gendang Beleq'],
+        ['file' => 'gallery-3.jpg', 'caption' => 'Suasana Peresean'],
+        ['file' => 'gallery-4.jpg', 'caption' => 'Kegiatan KKN-PPM UGM Lembaran Bayan 2026'],
+        ['file' => 'gallery-5.jpg', 'caption' => 'Kegiatan KKN-PPM UGM Lembaran Bayan 2026'],
+        ['file' => 'gallery-6.jpg', 'caption' => 'Kegiatan KKN-PPM UGM Lembaran Bayan 2026'],
     ];
 
     public function run(): void
@@ -45,37 +49,45 @@ class VillageGallerySeeder extends Seeder
         $source = resource_path('js/assets/landing');
         $disk = Storage::disk('public');
 
-        $removed = Image::count();
-        Image::query()->delete();
-        $this->command->info("Removed {$removed} existing image record(s).");
-
+        // updateOrCreate on (village_id, image_url), not wipe-and-recreate: a
+        // full delete would also destroy any photo added by hand through
+        // Filament since the last run.
         $order = 0;
-        $copied = 0;
+        $touched = 0;
 
         foreach (self::PHOTOS as $photo) {
-            $from = $source.DIRECTORY_SEPARATOR.$photo['file'];
+            $relativePath = 'gallery/'.$photo['file'];
 
-            if (! File::exists($from)) {
-                $this->command->warn("Missing source photo: {$photo['file']} — skipped.");
+            if (! $disk->exists($relativePath)) {
+                $from = $source.DIRECTORY_SEPARATOR.$photo['file'];
 
-                continue;
+                if (! File::exists($from)) {
+                    $this->command->warn("Missing source photo: {$photo['file']} — skipped.");
+                    $order++;
+
+                    continue;
+                }
+
+                $disk->put($relativePath, File::get($from));
             }
 
-            $disk->put('gallery/'.$photo['file'], File::get($from));
-            $copied++;
+            Image::updateOrCreate(
+                [
+                    'village_id' => $village->id,
+                    'image_url' => $relativePath,
+                ],
+                [
+                    'caption' => $photo['caption'],
+                    'alt_text' => $photo['caption'],
+                    'sort_order' => $order,
+                    'is_featured' => $order < 3,
+                ]
+            );
 
-            Image::create([
-                'village_id' => $village->id,
-                // Disk-relative; the HasImageUrls accessor expands it to /storage/...
-                'image_url' => 'gallery/'.$photo['file'],
-                'caption' => $photo['caption'],
-                'alt_text' => $photo['caption'],
-                'sort_order' => $order++,
-                'is_featured' => $order <= 3,
-            ]);
+            $touched++;
+            $order++;
         }
 
-        $this->command->info("Copied {$copied} photo(s) into storage/app/public/gallery/.");
-        $this->command->info('Seeded '.Image::count().' gallery image(s) for '.$village->name.'.');
+        $this->command->info("Seeded/updated {$touched} gallery image(s) for {$village->name}.");
     }
 }

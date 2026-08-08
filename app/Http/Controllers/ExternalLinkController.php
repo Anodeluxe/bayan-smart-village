@@ -84,18 +84,31 @@ class ExternalLinkController extends Controller
      * Redirect to external link and track clicks
      * This method handles both village-specific and global links
      */
-    public function redirect(Request $request, string $slug)
+    public function redirect(Request $request, string $village = null, string $slug = null)
     {
+        // Determine the actual slug based on route context
+        if ($slug === null) {
+            // Called from main domain route: /l/{slug} - $village parameter contains the slug
+            $actualSlug = $village;
+            $villageModel = null;
+        } else {
+            // Called from village subdomain route: {village}.domain/l/{slug}
+            $actualSlug = $slug;
+            $villageModel = $request->attributes->get('village');
+        }
+
         Log::info('ExternalLink redirect called', [
-            'slug' => $slug,
+            'slug' => $actualSlug,
+            'village_param' => $village,
+            'slug_param' => $slug,
             'host' => $request->getHost(),
             'path' => $request->path(),
             'full_url' => $request->fullUrl(),
         ]);
 
-        $village = $request->attributes->get('village');
+        $village = $villageModel;
 
-        $query = ExternalLink::where('slug', $slug)
+        $query = ExternalLink::where('slug', $actualSlug)
             ->where('is_active', true)
             ->where(function ($query) {
                 $query->whereNull('expires_at')
@@ -115,7 +128,7 @@ class ExternalLinkController extends Controller
             });
             
             Log::info('Looking for village-scoped link', [
-                'slug' => $slug,
+                'slug' => $actualSlug,
                 'village_id' => $village->id
             ]);
         } else {
@@ -125,7 +138,7 @@ class ExternalLinkController extends Controller
                 ->whereNull('sme_id');
                 
             Log::info('Looking for global link', [
-                'slug' => $slug
+                'slug' => $actualSlug
             ]);
         }
 
@@ -133,7 +146,7 @@ class ExternalLinkController extends Controller
 
         if (!$link) {
             Log::warning('External link not found', [
-                'slug' => $slug,
+                'slug' => $actualSlug,
                 'village_id' => $village ? $village->id : null,
                 'is_global' => !$village
             ]);
