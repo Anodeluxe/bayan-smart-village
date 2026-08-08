@@ -62,15 +62,6 @@ class BayanUmkmSeeder extends Seeder
     {
         return [
             [
-                'community_id' => $tani,
-                'name' => 'Kopi Asli Desa',
-                'owner_name' => 'Bapak Budi',
-                'description' => 'Kopi bubuk asli.',
-                'contact_phone' => '08123456789',
-                'location_label' => null,
-                'business_hours' => null,
-            ],
-            [
                 'community_id' => $tenun,
                 'name' => 'Merti Tenun',
                 'owner_name' => 'Merti',
