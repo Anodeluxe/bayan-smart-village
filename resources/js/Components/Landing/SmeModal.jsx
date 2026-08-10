@@ -163,16 +163,16 @@ const SmeModal = ({ sme, onClose }) => {
                     <div className="relative bg-white py-7">
                         <div
                             ref={carouselRef}
-                            className="no-scrollbar flex gap-4 overflow-x-auto scroll-smooth px-6"
+                            className="no-scrollbar flex items-start gap-4 overflow-x-auto scroll-smooth px-16 py-3"
                         >
                             {offers.map((offer) => (
                                 <Link
                                     key={offer.id}
                                     href={`/products/${offer.slug}`}
                                     onClick={onClose}
-                                    className="block min-w-[200px] max-w-[200px] overflow-hidden rounded-xl bg-white shadow-[1px_1px_5px_rgba(0,0,0,0.18)] transition-shadow hover:shadow-[2px_4px_14px_rgba(0,0,0,0.22)]"
+                                    className="block min-w-[240px] max-w-[240px] overflow-hidden rounded-xl bg-white shadow-[1px_1px_5px_rgba(0,0,0,0.18)] transition-shadow hover:shadow-[2px_4px_14px_rgba(0,0,0,0.22)]"
                                 >
-                                    <div className="aspect-[3/4] overflow-hidden bg-neutral-100">
+                                    <div className="aspect-[4/3] overflow-hidden bg-neutral-100">
                                         <img
                                             src={offer.primary_image_url || TOKO_IMG}
                                             alt={offer.name}
@@ -188,7 +188,7 @@ const SmeModal = ({ sme, onClose }) => {
                                         </SwashHeading>
                                         {(offer.short_description ||
                                             offer.description) && (
-                                            <p className="mt-1.5 line-clamp-4 font-publica text-[11.5px] leading-relaxed text-neutral-600">
+                                            <p className="mt-1.5 font-publica text-[11.5px] leading-relaxed text-neutral-600">
                                                 {(
                                                     offer.short_description ||
                                                     offer.description
