@@ -59,6 +59,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Village Directory
+    |--------------------------------------------------------------------------
+    |
+    | The bare main domain (no subdomain) shows a picker linking to these
+    | villages' own subdomains/custom domains, rather than every row in the
+    | villages table — many of which are seeded demo/test data, never meant
+    | to be publicly listed. Add a real village here once it actually has
+    | content worth sending visitors to.
+    |
+    */
+    'directory' => [
+        'villages' => array_filter(explode(',', env('DIRECTORY_VILLAGES', 'bayan,senaru'))),
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Development Configuration
     |--------------------------------------------------------------------------
     |

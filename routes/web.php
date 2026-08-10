@@ -5,6 +5,7 @@ use App\Http\Controllers\OfferController;
 use App\Http\Controllers\RobotsController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\StuntingCalculatorController;
+use App\Http\Controllers\VillageDirectoryController;
 use App\Http\Controllers\VillagePageController;
 use App\Http\Controllers\MediaController;
 use App\Http\Middleware\ResolveVillageSubdomain;
@@ -102,6 +103,12 @@ $mainDomainRoutes = function () use ($baseDomain, $manifestRoute) {
 
 // Apply routes to main domain
 Route::domain($baseDomain)->group($mainDomainRoutes);
+
+// Bare main domain root: a village picker, not the admin-login fallback
+// above. Deliberately NOT inside $mainDomainRoutes — that closure is shared
+// with the reserved-subdomain loop below, and admin.{domain}/ etc. should
+// keep falling back to the admin login rather than showing a public picker.
+Route::domain($baseDomain)->get('/', [VillageDirectoryController::class, 'index'])->name('directory');
 
 // Apply same routes to reserved subdomains
 $reservedSubdomains = ['www', 'mail', 'ftp', 'admin', 'api', 'cdn', 'static'];
