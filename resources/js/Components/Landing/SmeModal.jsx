@@ -4,7 +4,6 @@
 // the business name + "phone | owner" bottom-left and location / price range /
 // opening hours bottom-right, over a product carousel with large chevrons.
 import { useRef } from "react";
-import { Link } from "@inertiajs/react";
 import { motion, useReducedMotion } from "framer-motion";
 import { CaretLeft, CaretRight, X } from "@phosphor-icons/react";
 import SwashHeading from "@/Components/Landing/SwashHeading";
@@ -166,10 +165,8 @@ const SmeModal = ({ sme, onClose }) => {
                             className="no-scrollbar flex items-start gap-4 overflow-x-auto scroll-smooth px-16 py-3"
                         >
                             {offers.map((offer) => (
-                                <Link
+                                <div
                                     key={offer.id}
-                                    href={`/products/${offer.slug}`}
-                                    onClick={onClose}
                                     className="block min-w-[240px] max-w-[240px] overflow-hidden rounded-xl bg-white shadow-[1px_1px_5px_rgba(0,0,0,0.18)] transition-shadow hover:shadow-[2px_4px_14px_rgba(0,0,0,0.22)]"
                                 >
                                     <div className="aspect-[4/3] overflow-hidden bg-neutral-100">
@@ -196,7 +193,7 @@ const SmeModal = ({ sme, onClose }) => {
                                             </p>
                                         )}
                                     </div>
-                                </Link>
+                                </div>
                             ))}
                         </div>
 
