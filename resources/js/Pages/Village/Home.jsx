@@ -69,16 +69,23 @@ const ABOUT_PHOTOS = {
     ],
 };
 
-// Authored "Tentang" copy for Bayan, replacing the generated blurb below.
-// Other villages keep the generated version (no authored copy supplied yet).
+// Authored "Tentang" copy, per village, replacing the generated blurb below.
+// Villages without authored copy supplied yet keep the generated version.
 const ABOUT_TEXT = {
     bayan: "Berlokasi di Kecamatan Bayan, Lombok Utara. Desa Bayan menjadi representasi budaya disinergikan dan dilestarikan secara turun temurun. Salah satu kegiatan tahunan atau Gawe Beleq (hajat besar komunal) adalah Maulid Adat Bayan.",
+    senaru: "Berlokasi di Kecamatan Bayan, Lombok Utara. Desa Senaru terkenal sebagai desa dengan segudang pariwisatanya. Dibawah kaki rinjani, Senaru juga menyimpan berbagai potensi yang bisa terus dikembangkan",
 };
 
-// Authored "Wilayah" copy for Bayan, same reasoning as ABOUT_TEXT above.
+// Authored "Wilayah" copy, per village, same reasoning as ABOUT_TEXT above.
 const WILAYAH_TEXT = {
     bayan: "Desa Bayan terdiri dari 13 Dusun yang terletak di Kecamatan Bayan, Kabupaten Lombok Utara, Nusa Tenggara Barat.",
+    senaru: "Desa Senaru terdiri dari 15 Dusun yang terletak di Kecamatan Bayan, Kabupaten Lombok Utara, Nusa Tenggara Barat",
 };
+
+// Villages with authored Wilayah copy above also skip the per-place dots on
+// the mini map — the copy stands alone rather than pointing at individual
+// Places.
+const NO_MAP_DOTS = new Set(["bayan", "senaru"]);
 
 // Downscaled from tanji.png (8.1 MB, 2731x4096) to match its carousel partner
 // adat-2.jpg (683x1024). The original is kept in public/ untouched.
@@ -383,7 +390,7 @@ const WilayahSection = ({ village, placeStats, places }) => {
                     <VillageMiniMap
                         village={village}
                         places={places}
-                        showPlaceMarkers={village?.slug !== "bayan"}
+                        showPlaceMarkers={!NO_MAP_DOTS.has(village?.slug)}
                     />
                     <div className="flex flex-col justify-center p-8 md:p-14">
                         <SwashHeading as="h3" className="text-2xl tracking-tight md:text-4xl">
