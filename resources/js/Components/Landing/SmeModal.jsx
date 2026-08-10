@@ -157,6 +157,15 @@ const SmeModal = ({ sme, onClose }) => {
                     </div>
                 </div>
 
+                {/* ── Description ── */}
+                {sme.description && (
+                    <div className="bg-white px-6 pt-7 sm:px-8">
+                        <p className="font-publica text-sm leading-relaxed text-neutral-700 sm:text-base">
+                            {sme.description.replace(/<[^>]*>/g, "")}
+                        </p>
+                    </div>
+                )}
+
                 {/* ── Product carousel ── */}
                 {offers.length > 0 ? (
                     <div className="relative bg-white py-7">
