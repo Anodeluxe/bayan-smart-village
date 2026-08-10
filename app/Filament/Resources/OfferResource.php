@@ -269,6 +269,17 @@ class OfferResource extends Resource
                                         ->maxItems(9)
                                         ->minItems(0)
                                         ->columnSpanFull()
+                                        // OfferImage uses HasImageUrls, so image_url is
+                                        // read back as a full URL while FileUpload needs a
+                                        // path relative to the public disk. Without this
+                                        // the existing photo does not load into the
+                                        // repeater and saving would clear it. See
+                                        // App\Support\ImagePath.
+                                        ->mutateRelationshipDataBeforeFillUsing(function (array $data): array {
+                                            $data['image_url'] = \App\Support\ImagePath::toRelative($data['image_url'] ?? null);
+
+                                            return $data;
+                                        })
                                         ->mutateRelationshipDataBeforeCreateUsing(function (array $data): ?array {
                                             // Filter out empty image records
                                             if (empty($data['image_url']) || is_null($data['image_url'])) {

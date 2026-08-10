@@ -23,13 +23,16 @@ class RobotsController extends Controller
         if ($isVillageDomain) {
             // Village content is meant to be indexed independently per subdomain.
             $lines[] = 'Allow: /';
-        } else {
-            // Main domain: Filament admin, auth, and internal upload routes
-            // are not content and must never be crawled.
-            $lines[] = 'Disallow: /admin';
-            $lines[] = 'Disallow: /login';
-            $lines[] = 'Disallow: /admin/uploads';
         }
+
+        // These belong on EVERY host, not just the main domain: the Filament
+        // panel is registered with ->path('admin') and no ->domain()
+        // constraint, so /admin/login answers on all 550 village subdomains
+        // too. Scoping these to the main domain (as this first did) left 550
+        // crawlable, indexable admin login pages behind. `Disallow: /admin` is
+        // a longer, more specific match than `Allow: /`, so it still wins.
+        $lines[] = 'Disallow: /admin';
+        $lines[] = 'Disallow: /login';
 
         $lines[] = '';
         $lines[] = "Sitemap: {$base}/sitemap.xml";

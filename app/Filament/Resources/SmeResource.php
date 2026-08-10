@@ -18,6 +18,8 @@ use Filament\Resources\Resource;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Database\Eloquent\Builder;
 use App\Filament\Resources\SmeResource\Pages;
+use App\Filament\Resources\SmeResource\RelationManagers;
+use App\Support\ImageResizer;
 
 class SmeResource extends Resource
 {
@@ -87,10 +89,21 @@ class SmeResource extends Resource
                             ->directory('sme/logos')
                             ->visibility('public')
                             ->maxSize(20480) // 20MB
-                            ->imageResizeMode('cover')
-                            ->imageCropAspectRatio('1:1')
-                            ->imageResizeTargetWidth(300)
-                            ->imageResizeTargetHeight(300)
+                            // No imageCropAspectRatio / imageResizeTargetWidth /
+                            // imageResizeTargetHeight on purpose. Filament turns on
+                            // FilePond's *browser-side* transform as soon as any one
+                            // of those three is set (see `shouldTransformImage` in
+                            // filament/forms .../file-upload.blade.php), and that is
+                            // what hung the field on "Waiting for size". With all
+                            // three unset the transform is off and the original file
+                            // uploads untouched.
+                            //
+                            // The downscale happens server-side instead, where it can
+                            // actually be verified: longest side capped at 1200px
+                            // (was 300px, which looked blocky as a 960x380 hero and a
+                            // full-viewport background), aspect ratio preserved, small
+                            // images never upscaled, and PNG transparency kept.
+                            ->saveUploadedFileUsing(ImageResizer::storeScaledDown(1200))
                             ->downloadable()
                             ->openable()
                             ->deletable()
@@ -334,6 +347,20 @@ class SmeResource extends Resource
     {
         $user = Auth::user();
         return $user->getAccessibleSmes();
+    }
+
+    /**
+     * Products (with their photos) and the UMKM's own photo gallery, both
+     * managed inline from the UMKM's View/Edit page. Before this, adding a
+     * product meant leaving for the separate Produk menu, and there was no
+     * way at all to fill the photo gallery the public UMKM page renders.
+     */
+    public static function getRelations(): array
+    {
+        return [
+            RelationManagers\OffersRelationManager::class,
+            RelationManagers\ImagesRelationManager::class,
+        ];
     }
 
     public static function getPages(): array
