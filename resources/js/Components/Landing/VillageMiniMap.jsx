@@ -19,7 +19,7 @@ const coord = (value) => {
     return Number.isFinite(n) ? n : null;
 };
 
-const VillageMiniMap = ({ village, places = [] }) => {
+const VillageMiniMap = ({ village, places = [], showPlaceMarkers = true }) => {
     const containerRef = useRef(null);
     const placesRef = useRef(places);
     const [failed, setFailed] = useState(false);
@@ -64,18 +64,20 @@ const VillageMiniMap = ({ village, places = [] }) => {
                     .setLngLat([lng, lat])
                     .addTo(map);
 
-                placesRef.current.forEach((place) => {
-                    const plat = coord(place.latitude);
-                    const plng = coord(place.longitude);
-                    if (plat === null || plng === null) return;
+                if (showPlaceMarkers) {
+                    placesRef.current.forEach((place) => {
+                        const plat = coord(place.latitude);
+                        const plng = coord(place.longitude);
+                        if (plat === null || plng === null) return;
 
-                    new maplibregl.Marker({ color: "#2B3A55", scale: 0.75 })
-                        .setLngLat([plng, plat])
-                        .setPopup(
-                            new maplibregl.Popup({ offset: 20 }).setText(place.name)
-                        )
-                        .addTo(map);
-                });
+                        new maplibregl.Marker({ color: "#2B3A55", scale: 0.75 })
+                            .setLngLat([plng, plat])
+                            .setPopup(
+                                new maplibregl.Popup({ offset: 20 }).setText(place.name)
+                            )
+                            .addTo(map);
+                    });
+                }
 
                 const ro = new ResizeObserver(() => map.resize());
                 ro.observe(containerRef.current);
@@ -91,7 +93,7 @@ const VillageMiniMap = ({ village, places = [] }) => {
             map?.__ro?.disconnect();
             map?.remove();
         };
-    }, [hasCentre, lat, lng]);
+    }, [hasCentre, lat, lng, showPlaceMarkers]);
 
     // No coordinates on the village record, or the map bundle failed to load.
     if (!hasCentre || failed) {

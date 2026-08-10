@@ -69,6 +69,17 @@ const ABOUT_PHOTOS = {
     ],
 };
 
+// Authored "Tentang" copy for Bayan, replacing the generated blurb below.
+// Other villages keep the generated version (no authored copy supplied yet).
+const ABOUT_TEXT = {
+    bayan: "Berlokasi di Kecamatan Bayan, Lombok Utara. Desa Bayan menjadi representasi budaya disinergikan dan dilestarikan secara turun temurun. Salah satu kegiatan tahunan atau Gawe Beleq (hajat besar komunal) adalah Maulid Adat Bayan.",
+};
+
+// Authored "Wilayah" copy for Bayan, same reasoning as ABOUT_TEXT above.
+const WILAYAH_TEXT = {
+    bayan: "Desa Bayan terdiri dari 13 Dusun yang terletak di Kecamatan Bayan, Kabupaten Lombok Utara, Nusa Tenggara Barat.",
+};
+
 // Downscaled from tanji.png (8.1 MB, 2731x4096) to match its carousel partner
 // adat-2.jpg (683x1024). The original is kept in public/ untouched.
 const TANJI_IMG = "/tanji-web.jpg";
@@ -305,11 +316,13 @@ const AboutSection = ({ village, placeStats }) => {
     const [mainPhoto, insetPhoto] =
         ABOUT_PHOTOS[village?.slug] ?? ABOUT_PHOTOS.bayan;
 
-    const body = `Berlokasi di ${village?.address || "Kecamatan Bayan, Lombok Utara"}. ${
-        placeStats?.total_places_count
-            ? `${placeStats.total_places_count} titik lokasi — dari situs budaya hingga usaha warga —`
-            : "Situs budaya dan usaha warga"
-    } menjaga tradisi tetap hidup di tengah kehidupan sehari-hari masyarakat Sasak, dari hutan adat dan lanskap persawahan hingga kriya yang masih dibuat dengan tangan.`;
+    const body =
+        ABOUT_TEXT[village?.slug] ??
+        `Berlokasi di ${village?.address || "Kecamatan Bayan, Lombok Utara"}. ${
+            placeStats?.total_places_count
+                ? `${placeStats.total_places_count} titik lokasi — dari situs budaya hingga usaha warga —`
+                : "Situs budaya dan usaha warga"
+        } menjaga tradisi tetap hidup di tengah kehidupan sehari-hari masyarakat Sasak, dari hutan adat dan lanskap persawahan hingga kriya yang masih dibuat dengan tangan.`;
 
     return (
         <section id="tentang" className="relative scroll-mt-20 overflow-hidden bg-white py-20 md:py-28">
@@ -367,17 +380,25 @@ const WilayahSection = ({ village, placeStats, places }) => {
                     delay={0.05}
                     className="mt-10 grid grid-cols-1 overflow-hidden rounded-[1.75rem] border border-black/5 bg-white shadow-[2px_2px_24px_rgba(0,0,0,0.12)] lg:grid-cols-2"
                 >
-                    <VillageMiniMap village={village} places={places} />
+                    <VillageMiniMap
+                        village={village}
+                        places={places}
+                        showPlaceMarkers={village?.slug !== "bayan"}
+                    />
                     <div className="flex flex-col justify-center p-8 md:p-14">
                         <SwashHeading as="h3" className="text-2xl tracking-tight md:text-4xl">
                             {`${name} dalam Peta`}
                         </SwashHeading>
                         <p className="mt-5 max-w-[46ch] font-publica text-base leading-relaxed text-neutral-700 md:text-lg">
-                            {village?.address ||
-                                "Kecamatan Bayan, Kabupaten Lombok Utara, Nusa Tenggara Barat."}
-                            {placeStats?.total_places_count
-                                ? `. Total ${placeStats.total_places_count} titik lokasi tersebar di wilayah ini${categorySpan(places)}.`
-                                : ""}
+                            {WILAYAH_TEXT[village?.slug] ?? (
+                                <>
+                                    {village?.address ||
+                                        "Kecamatan Bayan, Kabupaten Lombok Utara, Nusa Tenggara Barat."}
+                                    {placeStats?.total_places_count
+                                        ? `. Total ${placeStats.total_places_count} titik lokasi tersebar di wilayah ini${categorySpan(places)}.`
+                                        : ""}
+                                </>
+                            )}
                         </p>
                         <div className="mt-8 flex flex-wrap items-center gap-4">
                             <Button href="/peta" variant="ink">
