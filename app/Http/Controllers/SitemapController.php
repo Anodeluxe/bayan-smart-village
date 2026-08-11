@@ -80,16 +80,23 @@ class SitemapController extends Controller
     }
 
     /**
-     * Sitemap index (main domain only) — one entry per active village,
-     * pointing at that village's own subdomain (or custom domain) sitemap.
+     * Sitemap index (main domain only) — one entry per *publicly listed*
+     * village, pointing at that village's own subdomain (or custom domain)
+     * sitemap. Scoped to the same curated allowlist as the main-domain
+     * village picker (config('smartvillage.directory.villages')), not every
+     * active village — most rows in the villages table are seeded demo/test
+     * data (including some with real third-party `domain` values from
+     * Faker), which would otherwise list domains we don't own.
      */
     public function index(Request $request): Response
     {
         $baseDomain = config('app.domain', 'kecamatanbayan.id');
         $scheme = $request->getScheme();
+        $slugs = config('smartvillage.directory.villages', []);
 
-        $xml = Cache::remember('sitemap:index', now()->addHours(6), function () use ($scheme, $baseDomain) {
-            $entries = Village::where('is_active', true)
+        $xml = Cache::remember('sitemap:index', now()->addHours(6), function () use ($scheme, $baseDomain, $slugs) {
+            $entries = Village::whereIn('slug', $slugs)
+                ->where('is_active', true)
                 ->get(['slug', 'domain', 'updated_at'])
                 ->map(function ($village) use ($scheme, $baseDomain) {
                     $host = $village->domain ?: "{$village->slug}.{$baseDomain}";
