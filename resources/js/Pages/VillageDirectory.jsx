@@ -9,6 +9,7 @@ import Container from "@/Components/ui/Container";
 import Reveal, { RevealItem } from "@/Components/ui/Reveal";
 import SwashHeading from "@/Components/Landing/SwashHeading";
 import GoldBlur from "@/Components/Landing/GoldBlur";
+import SponsorSection from "@/Components/Landing/SponsorSection";
 import Button from "@/Components/ui/Button";
 import Seo from "@/Components/Seo";
 import { BRAND_MARKS, villageMark } from "@/Components/Landing/constants";
@@ -100,6 +101,7 @@ const VillageDirectory = ({ villages = [], seo }) => {
                         </Reveal>
                     </Container>
                 </section>
+                <SponsorSection />
             </main>
 
             <footer className="border-t border-black/5 py-10">
