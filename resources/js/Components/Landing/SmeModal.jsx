@@ -181,27 +181,35 @@ const SmeModal = ({ sme, onClose }) => {
                                     <div className="aspect-[4/3] overflow-hidden bg-neutral-100">
                                         <img
                                             src={offer.primary_image_url || TOKO_IMG}
-                                            alt={offer.name}
+                                            alt={offer.name || `Produk ${sme.name}`}
+                                            loading="lazy"
                                             className="h-full w-full object-cover transition-transform duration-500 hover:scale-[1.05]"
                                         />
                                     </div>
-                                    <div className="p-4">
-                                        <SwashHeading
-                                            as="h3"
-                                            className="line-clamp-1 text-[19px] leading-tight"
-                                        >
-                                            {offer.name}
-                                        </SwashHeading>
-                                        {(offer.short_description ||
-                                            offer.description) && (
-                                            <p className="mt-1.5 font-publica text-[11.5px] leading-relaxed text-neutral-600">
-                                                {(
-                                                    offer.short_description ||
-                                                    offer.description
-                                                ).replace(/<[^>]*>/g, "")}
-                                            </p>
-                                        )}
-                                    </div>
+                                    {/* A product may be a photo and nothing else —
+                                        skip the whole text block then, so the card
+                                        does not end in an empty padded strip. */}
+                                    {(offer.name ||
+                                        offer.short_description ||
+                                        offer.description) && (
+                                        <div className="p-4">
+                                            <SwashHeading
+                                                as="h3"
+                                                className="line-clamp-1 text-[19px] leading-tight"
+                                            >
+                                                {offer.name}
+                                            </SwashHeading>
+                                            {(offer.short_description ||
+                                                offer.description) && (
+                                                <p className="mt-1.5 font-publica text-[11.5px] leading-relaxed text-neutral-600">
+                                                    {(
+                                                        offer.short_description ||
+                                                        offer.description
+                                                    ).replace(/<[^>]*>/g, "")}
+                                                </p>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             ))}
                         </div>

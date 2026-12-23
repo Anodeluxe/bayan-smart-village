@@ -55,14 +55,23 @@ const SpecRow = ({ label, values }) => {
     );
 };
 
-const ProductShowPage = ({ village, product, relatedProducts = [] }) => {
+const ProductShowPage = ({ village, product, relatedProducts = [], productLabel }) => {
+    // Unlike the cards elsewhere — which simply omit the title for a nameless,
+    // photo-only product — this page always needs a real heading: exactly one
+    // <h1>, a non-empty tab title, and a breadcrumb that doesn't look broken.
+    // The server sends the same label it used for <title>, OpenGraph and
+    // schema.org, so they can't drift apart.
+    const label =
+        product.name ||
+        productLabel ||
+        `Produk ${product.sme?.name || village?.name || ""}`.trim();
     const allImages = [
         ...(product.primary_image_url
-            ? [{ image_url: product.primary_image_url, caption: product.name }]
+            ? [{ image_url: product.primary_image_url, caption: label }]
             : []),
         ...(product.additional_images || []).map((img) => ({
             image_url: img.image_url,
-            caption: img.alt_text || product.name,
+            caption: img.alt_text || label,
         })),
     ];
     const images = allImages.length
@@ -75,7 +84,7 @@ const ProductShowPage = ({ village, product, relatedProducts = [] }) => {
                       1000,
                       1000
                   ),
-                  caption: product.name,
+                  caption: label,
               },
           ];
 
@@ -136,7 +145,7 @@ const ProductShowPage = ({ village, product, relatedProducts = [] }) => {
     const links = product.ecommerce_links || [];
 
     return (
-        <MainLayout title={product.name}>
+        <MainLayout title={label}>
             {/* Breadcrumb band */}
             <div className="border-b border-border bg-sand-deep pt-[72px]">
                 <Container className="py-5">
@@ -149,7 +158,7 @@ const ProductShowPage = ({ village, product, relatedProducts = [] }) => {
                             Market
                         </Link>
                         <span aria-hidden="true">/</span>
-                        <span aria-current="page" className="text-ink">{product.name}</span>
+                        <span aria-current="page" className="text-ink">{label}</span>
                     </nav>
                 </Container>
             </div>
@@ -240,7 +249,7 @@ const ProductShowPage = ({ village, product, relatedProducts = [] }) => {
                             </div>
 
                             <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.05] tracking-tight text-ink md:text-5xl">
-                                {product.name}
+                                {label}
                             </h1>
 
                             {product.sme?.name && (

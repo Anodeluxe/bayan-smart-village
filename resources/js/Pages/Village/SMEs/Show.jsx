@@ -738,7 +738,8 @@ export default function SMEShowPage({ village, sme }) {
                                                     {offer.primary_image_url ? (
                                                         <img
                                                             src={offer.primary_image_url}
-                                                            alt={offer.name}
+                                                            alt={offer.name || `Produk ${sme.name}`}
+                                                            loading="lazy"
                                                             className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                                                         />
                                                     ) : (
@@ -765,13 +766,18 @@ export default function SMEShowPage({ village, sme }) {
                                                 </div>
                                                 
                                                 <div className="p-6">
-                                                    <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-green-600 transition-colors line-clamp-1">
-                                                        {offer.name}
-                                                    </h3>
-                                                    
-                                                    <p className="text-gray-600 text-sm mb-4 line-clamp-3 leading-relaxed h-[68px] overflow-hidden">
-                                                        {offer.description}
-                                                    </p>
+                                                    {/* Nameless products are photo-only. */}
+                                                    {offer.name && (
+                                                        <h3 className="text-xl font-bold text-gray-900 mb-2 group-hover:text-green-600 transition-colors line-clamp-1">
+                                                            {offer.name}
+                                                        </h3>
+                                                    )}
+
+                                                    {offer.description && (
+                                                        <p className="text-gray-600 text-sm mb-4 line-clamp-3 leading-relaxed h-[68px] overflow-hidden">
+                                                            {offer.description}
+                                                        </p>
+                                                    )}
                                                     
                                                     <div className="flex items-center justify-between">
                                                         {offer.category_name && (

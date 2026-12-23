@@ -45,7 +45,10 @@ const ProductCard = ({ product, index }) => {
         <BaseCard href={`/products/${product.slug}`} index={index}>
             <ImageCard
                 imageUrl={product.primary_image_url}
-                title={product.name}
+                // A product may have no name — it can be nothing but a photo.
+                // Fall back to the maker so the image still has meaningful alt
+                // text rather than an empty string.
+                title={product.name || `Produk ${product.sme?.name ?? ""}`.trim()}
                 seed={product.slug || product.id || product.name}
                 badges={badges}
                 aspectRatio="aspect-[4/3]"
@@ -66,9 +69,12 @@ const ProductCard = ({ product, index }) => {
                     )}
                 </div>
 
-                <h3 className="font-display text-xl leading-snug tracking-tight text-ink transition-colors group-hover:text-clay-deep">
-                    {product.name}
-                </h3>
+                {/* Nameless products show the photo only — no empty heading. */}
+                {product.name && (
+                    <h3 className="font-display text-xl leading-snug tracking-tight text-ink transition-colors group-hover:text-clay-deep">
+                        {product.name}
+                    </h3>
+                )}
 
                 {description && (
                     <p className="mt-2 line-clamp-2 text-sm leading-relaxed text-muted">
